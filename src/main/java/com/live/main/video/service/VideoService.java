@@ -5,10 +5,7 @@ import com.live.main.common.database.dto.VideoEncodingEvent;
 import com.live.main.common.database.dto.VideoValidationEvent;
 import com.live.main.common.exception.CustomException;
 import com.live.main.video.database.dto.*;
-import com.live.main.video.database.entity.Status;
-import com.live.main.video.database.entity.UploadSessionEntity;
-import com.live.main.video.database.entity.UploadSessionStatus;
-import com.live.main.video.database.entity.VideoEntity;
+import com.live.main.video.database.entity.*;
 import com.live.main.video.database.mapper.VideoMapper;
 import com.live.main.video.database.repository.UploadSessionRepository;
 import com.live.main.video.database.repository.VideoRepository;
@@ -27,14 +24,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.core.ResponseBytes;
+import software.amazon.awssdk.core.ResponseInputStream;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.*;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
-import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest;
-import software.amazon.awssdk.services.s3.presigner.model.PresignedUploadPartRequest;
-import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
-import software.amazon.awssdk.services.s3.presigner.model.UploadPartPresignRequest;
+import software.amazon.awssdk.services.s3.presigner.model.*;
 
+import java.io.IOException;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -57,6 +54,8 @@ public class VideoService implements VideoServiceInterface {
   private Long video_limit_size;
   @Value("${app.file.multi_part_size}")
   private Long multi_part_size;
+  @Value("${app.video.presigned-url-duration}")
+  private Long presigned_url_duration;
 
   private final VideoMapper videoMapper;
   private final VideoRepository videoRepository;
@@ -106,7 +105,7 @@ public class VideoService implements VideoServiceInterface {
 
       videoDto.setChannel_name(channel_name);
       VideoEntity entity = videoMapper.toEntity(videoDto);
-      entity.setStatus(Status.PRIVATE);
+      //entity.setStatus(Status.PRIVATE);
 
       VideoEntity savedEntity = videoRepository.save(entity);
 
@@ -127,7 +126,7 @@ public class VideoService implements VideoServiceInterface {
               .build();
 
       PresignedPutObjectRequest presignedRequest = s3Presigner.presignPutObject(presignRequest);
-      savedEntity.setPresigned_url(presignedRequest.url().toString());
+      //savedEntity.setPresigned_url(presignedRequest.url().toString());
       videoRepository.save(savedEntity);
 
       result.put("url", presignedRequest.url().toString());
@@ -163,7 +162,7 @@ public class VideoService implements VideoServiceInterface {
 
       videoDto.setChannel_name(channel_name);
       VideoEntity entity = videoMapper.toEntity(videoDto);
-      entity.setStatus(Status.PRIVATE);
+      //entity.setStatus(Status.PRIVATE);
 
       VideoEntity savedEntity = videoRepository.save(entity);
       videoId = savedEntity.getId();
@@ -221,7 +220,7 @@ public class VideoService implements VideoServiceInterface {
     videoId= presignPartsRequest.getVideoId();
 
     UploadSessionEntity uploadSession = uploadSessionRepository.findByUploadIdAndVideoId(
-      presignPartsRequest.getUploadId(), presignPartsRequest.getVideoId());
+      presignPartsRequest.getUploadId(), presignPartsRequest.getVideoId()).get();
 
     if(uploadSession.getStatus() == UploadSessionStatus.COMPLETED ||
             uploadSession.getStatus() == UploadSessionStatus.ABORTED){
@@ -305,7 +304,7 @@ public class VideoService implements VideoServiceInterface {
     }
 
     UploadSessionEntity sessionEntity = uploadSessionRepository.findByUploadIdAndVideoId(
-      request.getUploadId(), request.getVideoId());
+      request.getUploadId(), request.getVideoId()).get();
 
     if (sessionEntity == null) {
       log.error("upload session not found. uploadId={}, videoId={}",
@@ -418,7 +417,7 @@ public class VideoService implements VideoServiceInterface {
   @Override
   public void abortUpload(AbortUploadRequest request){
     UploadSessionEntity session = uploadSessionRepository
-            .findByUploadIdAndVideoId(request.getUploadId(),request.getVideoId());
+            .findByUploadIdAndVideoId(request.getUploadId(),request.getVideoId()).get();
     if(session == null || session.getStatus() == UploadSessionStatus.COMPLETED){
       log.error("completed upload cannot be aborted");
       throw new CustomException(ErrorCode.BAD_REQUEST);
@@ -542,6 +541,7 @@ public class VideoService implements VideoServiceInterface {
     }
   }
 
+  /*
   @Async("IOTaskExecutor")
   @EventListener
   @Override
@@ -556,7 +556,9 @@ public class VideoService implements VideoServiceInterface {
             event.getObject_key(),
             event.getVideo_id());
   }
+  */
 
+  /*
   @KafkaListener(
           topics = "video-encoding-topic",
           groupId = "video-encoding_group",
@@ -580,7 +582,8 @@ public class VideoService implements VideoServiceInterface {
       String resultPrefix=ResultKey.endsWith("/") ? ResultKey : ResultKey+ "/";
       String hlsObjectKey = resultPrefix + "master.m3u8";
       entity.setStatus(Status.NORMAL);
-      entity.setHls_url(hlsObjectKey);
+      //entity.setHls_url(hlsObjectKey);
+      entity.setHlsObjectKey(hlsObjectKey);
       videoRepository.save(entity);
 
       ack.acknowledge();
@@ -588,7 +591,7 @@ public class VideoService implements VideoServiceInterface {
       log.error("Video Encoding message consume failed", e);
       throw e;
     }
-  }
+  }*/
 
   @Override
   public boolean isValidMp4OrMov(byte[] bytes){
@@ -652,9 +655,157 @@ public class VideoService implements VideoServiceInterface {
   }
 
   @Override
-  @Transactional
-  public String VideoPlayUrl(String channel_name, String video_title) {
-    return "";
+  @Transactional(readOnly = true)
+  public String VideoEncodingUrl(Long videoId) {
+    VideoEntity entity= videoRepository.findById(videoId)
+      .orElseThrow(()->new CustomException(ErrorCode.BAD_REQUEST));
+
+    /*
+    if(entity.getStatus() == Status.PRIVATE || entity.getStatus() == Status.DELETED){
+      throw new CustomException(ErrorCode.BAD_REQUEST);
+    }
+    */
+    if(entity.getVisibility() == Visibility.PRIVATE ||
+       entity.getProcessingStatus() == ProcessingStatus.DELETED){
+      throw new CustomException(ErrorCode.BAD_REQUEST);
+    }
+
+    //String masterKey = entity.getHls_url();
+    String masterKey = entity.getHlsObjectKey();
+    if (masterKey == null || masterKey.isBlank()) {
+      throw new CustomException(ErrorCode.BAD_REQUEST);
+    }
+
+    String masterM3u8 = readObjectAsString(masterKey);
+
+    return rewriteM3u8(entity.getId(), masterKey, masterM3u8);
+  }
+
+  @Override
+  public String readObjectAsString(String objectKey) {
+    GetObjectRequest request = GetObjectRequest.builder()
+            .bucket(bucket_name)
+            .key(objectKey)
+            .build();
+
+    try (ResponseInputStream<GetObjectResponse> response = s3Client.getObject(request)) {
+      return new String(response.readAllBytes(), StandardCharsets.UTF_8);
+    } catch (S3Exception | IOException e) {
+      throw new CustomException(ErrorCode.BAD_REQUEST);
+    }
+  }
+
+  @Override
+  public String rewriteM3u8(Long videoId, String currentM3u8Key, String content){
+    String parentPrefix = getParentPrefix(currentM3u8Key);
+    StringBuilder result = new StringBuilder();
+
+    String[] lines = content.split("\\r?\\n");
+
+    for(String line : lines){
+      String trimmed = line.trim();
+
+      if (trimmed.isBlank()) {
+        result.append(line).append("\n");
+        continue;
+      }
+
+      // 주석/메타데이터 라인은 기본적으로 그대로 둠
+      if (trimmed.startsWith("#")) {
+        result.append(line).append("\n");
+        continue;
+      }
+
+      // 이미 절대 URL이면 그대로 둠
+      if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+        result.append(line).append("\n");
+        continue;
+      }
+
+      String childKey = resolveChildKey(parentPrefix, trimmed);
+
+      if (trimmed.contains(".m3u8")) {
+        String apiUrl = "/api/video/" + videoId + "/hls/playlist?key=" +
+                URLEncoder.encode(childKey, StandardCharsets.UTF_8);
+        result.append(apiUrl).append("\n");
+      } else {
+        // segment_00000.ts 같은 파일은 presigned URL로 변환
+        String signedUrl = createPresignedGetUrl(childKey);
+        result.append(signedUrl).append("\n");
+      }
+    }
+
+    return result.toString();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public String videoEncodingPlaylist(Long videoId, String playlistKey){
+    VideoEntity entity = videoRepository.findById(videoId)
+            .orElseThrow(() -> new CustomException(ErrorCode.BAD_REQUEST));
+    /*
+    if(entity.getStatus() == Status.PRIVATE || entity.getStatus() == Status.DELETED){
+      throw new CustomException(ErrorCode.BAD_REQUEST);
+    }
+    */
+
+    if(entity.getVisibility() == Visibility.PRIVATE ||
+       entity.getProcessingStatus() == ProcessingStatus.DELETED){
+      throw new CustomException(ErrorCode.BAD_REQUEST);
+    }
+
+    //String masterKey = entity.getHls_url();
+    String masterKey = entity.getHlsObjectKey();
+    if (masterKey == null || masterKey.isBlank()) {
+      throw new CustomException(ErrorCode.BAD_REQUEST);
+    }
+
+    String basePrefix = getParentPrefix(masterKey);
+
+    if (!playlistKey.startsWith(basePrefix)) {
+      throw new CustomException(ErrorCode.BAD_REQUEST);
+    }
+
+    String playlistM3u8 = readObjectAsString(playlistKey);
+
+    return rewriteM3u8(entity.getId(), playlistKey, playlistM3u8);
+  }
+
+  @Override
+  public String createPresignedGetUrl(String objectKey){
+    GetObjectRequest getObjectRequest = GetObjectRequest.builder()
+            .bucket(bucket_name)
+            .key(objectKey)
+            .build();
+
+    GetObjectPresignRequest presignRequest = GetObjectPresignRequest.builder()
+            .signatureDuration(Duration.ofMinutes(presigned_url_duration))
+            .getObjectRequest(getObjectRequest)
+            .build();
+
+    PresignedGetObjectRequest presignedRequest = s3Presigner.presignGetObject(presignRequest);
+
+    return presignedRequest.url().toString();
+  }
+
+  @Override
+  public String getParentPrefix(String objectKey){
+    int lastSlashIndex = objectKey.lastIndexOf("/");
+
+    if (lastSlashIndex == -1) {
+      throw new CustomException(ErrorCode.BAD_REQUEST);
+    }
+
+    return objectKey.substring(0, lastSlashIndex + 1);
+  }
+
+  @Override
+  public String resolveChildKey(String parentPrefix, String childPath){
+    if (childPath.startsWith("/")) {
+      return childPath.substring(1);
+    }
+
+    return parentPrefix + childPath;
   }
 
   @Override
@@ -669,6 +820,9 @@ public class VideoService implements VideoServiceInterface {
     return true;
   }
 
+  /*
+  미업로드 상태의 동영상 정보 삭제 기능,
+  엔티티 구조변경으로, 미사용 상태(2026/9/15 기준)
   @Scheduled(cron = "0 0 0 * * ?")
   @Override
   @Transactional
@@ -676,5 +830,6 @@ public class VideoService implements VideoServiceInterface {
     LocalDateTime threshold = LocalDateTime.now().minusHours(1);
     videoRepository.deleteOldPendingVideos(Status.PRIVATE, threshold);
   }
+  */
 
 }

@@ -32,9 +32,9 @@ public interface VideoServiceInterface {
   /**동영상 파일 정보, 파일 검증*/
   public boolean videoValidation(String channel_name, Long video_id);
   /**Kafka에 검증 완료 메시지 삽입*/
-  public void publishVideoValidationCompleted(VideoValidationEvent event);
+  //public void publishVideoValidationCompleted(VideoValidationEvent event);
   /**Kafka에서 인코딩 완료 메시지 수신*/
-  public void consumerEncodingComplete(VideoEncodingEvent encodeEvent, Acknowledgment ack);
+  //public void consumerEncodingComplete(VideoEncodingEvent encodeEvent, Acknowledgment ack);
   /**동영상 파일 내용 검사*/
   public boolean isValidMp4OrMov(byte[] bytes);
   /**R2 내 저장된 파일 삭제*/
@@ -42,13 +42,23 @@ public interface VideoServiceInterface {
 
   /**동영상 썸네일 업로드 기능*/
   public boolean ThumbnailUpload(String channel_name, VideoDto videoDto, MultipartFile file);
-  /**동영상 재생 url 제공 기능*/
-  public String VideoPlayUrl(String channel_name, String video_title);
+  /**인코딩된 동영상 경로 제공 기능*/
+  public String VideoEncodingUrl(Long videoId);
+  /**R2에 저장된 m3u8 파일을 문자열로 읽어옴*/
+  public String readObjectAsString(String objectKey);
+  /** m3u8 파일 내부의 상대 경로를 재생 가능한 URL로 변환*/
+  public String rewriteM3u8(Long videoId, String currentM3u8Key, String content);
+  /**동영상 재생을 위한 presigned GET URL 발급*/
+  public String createPresignedGetUrl(String objectKey);
+  /**playList 목록 가져옴*/
+  public String videoEncodingPlaylist(Long videoId, String playlistKey);
+  public String getParentPrefix(String objectKey);
+  public String resolveChildKey(String parentPrefix, String childPath);
 
   /**동영상 삭제 기능*/
   public boolean VideoDelete(String channel_name, String video_title);
   /**동영상 삭제 기능(채널 이름)*/
   public boolean VideoDeleteOnChannel(String channel_name);
-  /**미업로드 상태의 동영상 정보 삭제 기능*/
-  public void DeleteUnuploadedVideoInfo();
+  /**미업로드 상태의 동영상 정보 삭제 기능(2026/9/15 기준으로 미사용)*/
+  //public void DeleteUnuploadedVideoInfo();
 }

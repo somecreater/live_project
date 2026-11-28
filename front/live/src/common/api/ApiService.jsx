@@ -102,15 +102,49 @@ const ApiService = {
     update: (dto) => RefreshApi.post(API_END_POINT.post.update, dto),
     delete: (dto) => RefreshApi.post(API_END_POINT.post.delete, dto)
   },
-  video: {
+  video_old: {// 해당 메소드는 사용 안함(내부 주석처리)
     upload_url: (dto) => RefreshApi.post(API_END_POINT.video.upload_url, dto),
     multipart_upload_url_request: (dto) => RefreshApi.post(API_END_POINT.video.multipart_upload_url_request, dto),
     multipart_upload_url: (dto) => RefreshApi.post(API_END_POINT.video.multipart_upload_url, dto),
     multipart_upload_complete: (dto) => RefreshApi.post(API_END_POINT.video.multipart_upload_complete, dto),
     multipart_upload_abort: (dto) => RefreshApi.post(API_END_POINT.video.multipart_upload_abort, dto),
     upload_validate: (id) => RefreshApi.post(`${API_END_POINT.video.upload_validate}?video_id=${id}`),
+    get_video: (id) => RefreshApi.get(`${API_END_POINT.video.get_video}/${id}/hls/master.m3u8`),
+    get_video_playlist: (id, key) => RefreshApi.get(`${API_END_POINT.video.get_video_playlist}/${id}/hls/playlist`, {
+      params: { key }
+    }),
     list: (dto) => RefreshApi.post(API_END_POINT.video.list, dto),
     delete: (dto) => RefreshApi.post(API_END_POINT.video.delete, dto)
+  },
+  video: {
+    createSingleUpload: (dto, context) => RefreshApi.post(
+      API_END_POINT.video_refactoring.singleUpload, dto,
+      { params: { channelName: context.channelName, userLoginId: context.userLoginId } }
+    ),
+    createMultipartUpload: (dto, context) => RefreshApi.post(
+      API_END_POINT.video_refactoring.multipartCreate, dto,
+      { params: { channelName: context.channelName, userLoginId: context.userLoginId } }
+    ),
+    createMultipartPartUrls: (dto, context) => RefreshApi.post(
+      API_END_POINT.video_refactoring.multipartParts, dto,
+      { params: { userLoginId: context.userLoginId } }
+    ),
+    completeMultipartUpload: (dto, context) => RefreshApi.post(
+      API_END_POINT.video_refactoring.multipartComplete, dto,
+      { params: { userLoginId: context.userLoginId }, timeout: 60000 }
+    ),
+    abortMultipartUpload: (dto, context) => RefreshApi.post(
+      API_END_POINT.video_refactoring.multipartAbort, dto,
+      { params: { userLoginId: context.userLoginId } }
+    ),
+    validateUploadedVideo: (videoId, context) => RefreshApi.post(
+      `${API_END_POINT.video_refactoring.uploadValidation}/${encodeURIComponent(videoId)}/validate`, null,
+      { params: { channelName: context.channelName, userLoginId: context.userLoginId }, timeout: 60000 }
+    ),
+    getPlayback: (videoId, context = {}) => RefreshApi.get(
+      `${API_END_POINT.video_refactoring.playback}/${encodeURIComponent(videoId)}/playback`,
+      { params: context.userLoginId ? { userLoginId: context.userLoginId } : {} }
+    )
   }
 };
 
