@@ -437,7 +437,10 @@ public class VideoUploadService implements VideoUploadServiceInterface {
             request.setChannel_name(channelName);
 
             VideoEntity video = videoMapper.toEntity(request);
-            video.setVisibility(Visibility.PRIVATE);
+            // 사용자가 선택한 공개 범위를 그대로 저장한다. 값이 없으면 비공개로 저장한다.
+            video.setVisibility(
+                    request.getVisibility() != null ? request.getVisibility() : Visibility.PRIVATE
+            );
             video.setProcessingStatus(ProcessingStatus.CREATED);
             video.setExpectedFileSize(request.getSize());
 
