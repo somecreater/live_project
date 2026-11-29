@@ -4,10 +4,14 @@ import com.live.main.common.database.dto.ErrorCode;
 import com.live.main.common.exception.CustomException;
 import com.live.main.user.database.dto.CustomUserDetails;
 import com.live.main.video.database.dto.*;
+import com.live.main.video.database.dto.Query.VideoDetailResponse;
+import com.live.main.video.database.dto.Query.VideoPageResponse;
+import com.live.main.video.database.dto.Query.VideoSummaryResponse;
 import com.live.main.video.database.dto.Upload.MultipartUploadResponse;
 import com.live.main.video.database.dto.Upload.SingleUploadResponse;
-import com.live.main.video.service.VideoMediaService;
-import com.live.main.video.service.VideoUploadService;
+import com.live.main.video.service.Interface.VideoMediaServiceInterface;
+import com.live.main.video.service.Interface.VideoQueryServiceInterface;
+import com.live.main.video.service.Interface.VideoUploadServiceInterface;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,8 +27,9 @@ import java.util.List;
 @Slf4j
 public class VideoRefactoringController {
 
-    private final VideoUploadService videoUploadService;
-    private final VideoMediaService videoMediaService;
+    private final VideoUploadServiceInterface videoUploadService;
+    private final VideoMediaServiceInterface videoMediaService;
+    private final VideoQueryServiceInterface videoQueryService;
 
     @PostMapping("/single")
     /**
@@ -169,12 +174,89 @@ public class VideoRefactoringController {
             @RequestParam(required = false) String userLoginId
     ) {
         log.info("[GET] /api/v2/video/{}/playback - {}", videoId, userLoginId);
+        // 비공개 영상 권한 검사는 클라이언트가 보낸 값이 아닌 인증된 사용자 ID로만 수행한다.
+        // (userLoginId를 임의로 넣어 다른 채널의 비공개 영상 재생 주소를 받는 것을 차단)
+        if(userLoginId != null && principal.getUserid().compareTo(userLoginId) != 0){
+            throw new CustomException(ErrorCode.BAD_REQUEST);
+        }
         return ResponseEntity.ok(
                 videoMediaService.getPlaybackUrl(
+                        videoId,
+                        principal.getUserid()
+                )
+        );
+    }
+
+
+    //조회 기능(2026-11-29)
+
+    @GetMapping("/list")
+    /**
+     * 전체 공개 동영상 목록을 조회한다.(채널명, 제목 키워드, 정렬 기준 선택)
+     */
+    public ResponseEntity<VideoPageResponse<VideoSummaryResponse>> getVideoList(
+            @Valid @ModelAttribute VideoListRequest request,
+            @RequestParam(defaultValue = "LATEST") VideoSortType sort
+    ) {
+        log.info("[GET] /api/v2/video/list - channel:{} keyword:{} page:{} size:{} sort:{}",
+                request.getChannelName(), request.getKeyword(), request.getPage(), request.getSize(), sort);
+        return ResponseEntity.ok(
+                VideoPageResponse.from(
+                        videoQueryService.getPublicVideoList(
+                                request,
+                                sort
+                        )
+                )
+        );
+    }
+
+    @GetMapping("/channel")
+    /**
+     * 특정 채널의 동영상 목록을 조회한다.
+     * 채널 소유자는 비공개·처리 중 영상까지, 그 외 사용자는 공개 영상만 조회된다.
+     */
+    public ResponseEntity<VideoPageResponse<VideoSummaryResponse>> getChannelVideoList(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @RequestParam String channelName,
+            @RequestParam String userLoginId,
+            @Valid @ModelAttribute VideoListRequest request,
+            @RequestParam(defaultValue = "LATEST") VideoSortType sort
+    ) {
+        log.info("[GET] /api/v2/video/channel - {} keyword:{} page:{} size:{} sort:{}",
+                channelName, request.getKeyword(), request.getPage(), request.getSize(), sort);
+        if(principal.getUserid().compareTo(userLoginId) != 0){
+            throw new CustomException(ErrorCode.BAD_REQUEST);
+        }
+        return ResponseEntity.ok(
+                VideoPageResponse.from(
+                        videoQueryService.getChannelVideoList(
+                                channelName,
+                                request,
+                                sort,
+                                userLoginId
+                        )
+                )
+        );
+    }
+
+    @GetMapping("/{videoId}")
+    /**
+     * 동영상 상세 정보를 조회한다.(재생 주소는 /{videoId}/playback 에서 별도 발급)
+     */
+    public ResponseEntity<VideoDetailResponse> getVideoDetail(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @PathVariable Long videoId,
+            @RequestParam String userLoginId
+    ) {
+        log.info("[GET] /api/v2/video/{} - {}", videoId, userLoginId);
+        if(principal.getUserid().compareTo(userLoginId) != 0){
+            throw new CustomException(ErrorCode.BAD_REQUEST);
+        }
+        return ResponseEntity.ok(
+                videoQueryService.getVideoDetail(
                         videoId,
                         userLoginId
                 )
         );
     }
 }
-
