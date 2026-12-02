@@ -448,6 +448,11 @@ public class VideoMediaService implements VideoMediaServiceInterface {
             );
             String hlsObjectKey = video.getHlsObjectKey();
 
+            // split 전에 검사해야 키가 없을 때 NPE(500) 대신 BAD_REQUEST로 응답한다.
+            if (hlsObjectKey == null || hlsObjectKey.isBlank()) {
+                throw new CustomException(ErrorCode.BAD_REQUEST);
+            }
+
             String encodedObjectKey = Arrays.stream(
                             hlsObjectKey.split("/")
                     )
@@ -458,10 +463,6 @@ public class VideoMediaService implements VideoMediaServiceInterface {
                             )
                     )
                     .collect(Collectors.joining("/"));
-
-            if (hlsObjectKey == null || hlsObjectKey.isBlank()) {
-                throw new CustomException(ErrorCode.BAD_REQUEST);
-            }
 
             return new VideoPlaybackResponse(
                     video.getId(),
