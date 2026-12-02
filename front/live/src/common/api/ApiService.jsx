@@ -144,6 +144,21 @@ const ApiService = {
     getPlayback: (videoId, context = {}) => RefreshApi.get(
       `${API_END_POINT.video_refactoring.playback}/${encodeURIComponent(videoId)}/playback`,
       { params: context.userLoginId ? { userLoginId: context.userLoginId } : {} }
+    ),
+    // 조회 기능(2026-11-29)
+    // query: { channelName?, keyword?, page, size, sort }
+    getVideoList: (query = {}) => RefreshApi.get(
+      API_END_POINT.video_refactoring.list,
+      { params: query }
+    ),
+    // query: { keyword?, page, size, sort }, context: { channelName, userLoginId }
+    getChannelVideoList: (query = {}, context) => RefreshApi.get(
+      API_END_POINT.video_refactoring.channelList,
+      { params: { ...query, channelName: context.channelName, userLoginId: context.userLoginId } }
+    ),
+    getVideoDetail: (videoId, context) => RefreshApi.get(
+      `${API_END_POINT.video_refactoring.detail}/${encodeURIComponent(videoId)}`,
+      { params: { userLoginId: context.userLoginId } }
     )
   }
 };

@@ -111,6 +111,10 @@ export const API_END_POINT = {
     multipartComplete: `${API_BASE_URL}/api/v2/video/multipart/complete`,
     multipartAbort: `${API_BASE_URL}/api/v2/video/multipart/abort`,
     uploadValidation: `${API_BASE_URL}/api/v2/video`,
-    playback: `${API_BASE_URL}/api/v2/video`
+    playback: `${API_BASE_URL}/api/v2/video`,
+    // 조회 기능(2026-11-29)
+    list: `${API_BASE_URL}/api/v2/video/list`,
+    channelList: `${API_BASE_URL}/api/v2/video/channel`,
+    detail: `${API_BASE_URL}/api/v2/video`
   }
 };
