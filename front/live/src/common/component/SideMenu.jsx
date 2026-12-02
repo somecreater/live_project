@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Button, Nav } from "react-bootstrap";
-import { FaHome, FaHistory, FaThumbsUp, FaThumbsDown, FaBookmark } from "react-icons/fa";
+import { FaHome, FaHistory, FaThumbsUp, FaThumbsDown, FaBookmark, FaVideo } from "react-icons/fa";
 import { Link } from "react-router-dom";
 
 const SideItem = [
+  { title: "전체 동영상", link: "/video", icon: <FaVideo /> },
   { title: "구독", link: "/user/subscriptions", icon: <FaHome /> },
   { title: "기록", link: "/", icon: <FaHistory /> },
   { title: "추천한 동영상", link: "/", icon: <FaThumbsUp /> },
