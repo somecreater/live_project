@@ -14,6 +14,8 @@ import { BrowserRouter } from 'react-router-dom'
 import AppLayout from './AppLayout';
 import "./App.css"
 import VideoUploadPage from './video/page/VideoUploadPage';
+import VideoListPage from './video/page/VideoListPage';
+import VideoDetailPage from './video/page/VideoDetailPage';
 
 
 function App() {
@@ -34,7 +36,9 @@ function App() {
             <Route path="/channel" element={<ChannelPage />} />
             <Route path="/channel/:id" element={<ChannelDetailPage />} />
             <Route path="/channel/my_channel" element={<MyChannelPage />} />
+            <Route path="/video" element={<VideoListPage />} />
             <Route path="/video/upload" element={<VideoUploadPage />} />
+            <Route path="/video/:videoId" element={<VideoDetailPage />} />
 
             <Route path="/manager" element={<ManagerPage />} />
           </Routes>

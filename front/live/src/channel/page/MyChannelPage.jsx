@@ -5,6 +5,7 @@ import { FaHome, FaNewspaper, FaVideo, FaInfoCircle, FaList, FaUsers } from 'rea
 import Cover from '../component/Cover';
 import ChannelHome from '../component/ChannelHome';
 import PostList from '../../post/component/PostList';
+import VideoList from '../../video/component/VideoList';
 import ApiService from '../../common/api/ApiService';
 import SubscribeButton from '../component/SubscribeButton';
 import SubscriptionList from '../component/SubscriptionList';
@@ -188,14 +189,15 @@ function MyChannelPage() {
 
                         {/* 동영상 탭 */}
                         <Tab.Pane eventKey="videos">
-                            <div className="tab-placeholder">
-                                <FaVideo size={48} className="text-muted mb-3" />
-                                <h4>동영상</h4>
-                                <p className="text-muted">아직 업로드된 동영상이 없습니다.</p>
+                            <div className="d-flex justify-content-end mb-3">
+                                <Button variant="primary" onClick={() => navigate('/video/upload')}>
+                                    동영상 업로드
+                                </Button>
                             </div>
-                            <Button variant="primary" onClick={() => navigate('/video/upload')}>
-                                동영상 업로드
-                            </Button>
+                            <VideoList
+                                channelName={channel?.name}
+                                isOwner={true}
+                            />
                         </Tab.Pane>
 
                         {/* 재생목록 탭 */}
