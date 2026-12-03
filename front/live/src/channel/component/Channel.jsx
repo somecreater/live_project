@@ -13,8 +13,8 @@ const formatNumber = (num) => {
 };
 
 const Channel = ({ channel }) => {
-  if (!channel) return null;
   const navigate = useNavigate();
+  if (!channel) return null;
   const { id, name, description, createdAt, user_login_id, subscription_count } = channel;
 
   // Generate avatar initial

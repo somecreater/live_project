@@ -111,7 +111,8 @@ function PostList({ channelName, isOwner = false }) {
 
             setShowWriteForm(false);
             setEditingPost(null);
-            fetchPosts(); // 목록 새로고침
+            setPage(0);
+            await fetchPosts(0, false); // 목록 새로고침
         } catch (err) {
             console.error('게시글 저장 실패:', err);
             throw err;
@@ -129,7 +130,8 @@ function PostList({ channelName, isOwner = false }) {
             });
             setShowDetail(false);
             setSelectedPost(null);
-            fetchPosts();
+            setPage(0);
+            await fetchPosts(0, false);
         } catch (err) {
             console.error('게시글 삭제 실패:', err);
             alert('게시글 삭제에 실패했습니다.');

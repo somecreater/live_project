@@ -71,7 +71,8 @@ function SignForm() {
         alert(data.email + "이 인증에 실패했습니다. 다시 코드를 확인해주세요.");
       }
     } catch (error) {
-      console.error(err);
+      console.error(error);
+      alert("이메일 인증 확인 중 오류가 발생했습니다.");
     }
   }
   const handleSign = async (e) => {

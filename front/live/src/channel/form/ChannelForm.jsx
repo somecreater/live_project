@@ -1,41 +1,54 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Form, Button, Container, Card, Alert } from 'react-bootstrap';
 import { userStateStore } from '../../common/context/userStateStore';
 import { useNavigate } from 'react-router-dom';
 import ApiService from '../../common/api/ApiService';
 
-function ChannelForm({ props }) {
-    const { user } = userStateStore();
+function ChannelForm() {
+    const { user, getUserChannel } = userStateStore();
     const [formData, setFormData] = useState({
         name: '',
         description: '',
-        user_login_id: user.loginId,
+        user_login_id: user?.loginId || '',
     });
     const [error, setError] = useState(null);
     const navigate = useNavigate();
+
+    useEffect(() => {
+        if (user?.loginId) {
+            setFormData((prev) => ({ ...prev, user_login_id: user.loginId }));
+        }
+    }, [user?.loginId]);
+
     const handleChange = (e) => {
         const { name, value } = e.target;
-        setFormData({
-            ...formData,
+        setFormData((prev) => ({
+            ...prev,
             [name]: value,
-        });
+        }));
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError(null);
 
-        if (!formData.name || !formData.user_login_id) {
-            setError('Name and User Login ID are required.');
+        if (!formData.name.trim() || !formData.user_login_id) {
+            setError('채널 이름과 로그인 정보가 필요합니다.');
             return;
         }
-        const response = await ApiService.channel.create(formData);
-        const data = response.data;
-        if (data.result) {
-            alert('채널이 생성되었습니다.');
-            navigate('/my_channel');
-        } else {
-            alert('채널 생성에 실패했습니다.');
+        try {
+            const response = await ApiService.channel.create(formData);
+            const data = response.data;
+            if (data.result) {
+                await getUserChannel();
+                alert('채널이 생성되었습니다.');
+                navigate('/channel/my_channel');
+            } else {
+                alert('채널 생성에 실패했습니다.');
+            }
+        } catch (err) {
+            console.error('채널 생성 실패:', err);
+            setError(err.message || '채널 생성 중 오류가 발생했습니다.');
         }
     };
 
