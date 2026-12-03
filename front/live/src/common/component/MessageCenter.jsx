@@ -10,7 +10,6 @@ const MessageCenter = () => {
     const currentPage = managerMessageStore((state) => state.currentPage);
     const totalPages = managerMessageStore((state) => state.totalPages);
     const isLoadingMore = managerMessageStore((state) => state.isLoadingMore);
-    const hasLoaded = managerMessageStore((state) => state.hasLoaded);
     const loadManagerMessages = managerMessageStore((state) => state.loadManagerMessages);
     const loadMoreManagerMessages = managerMessageStore((state) => state.loadMoreManagerMessages);
     const managerMessageRead = managerMessageStore((state) => state.managerMessageRead);
@@ -21,10 +20,12 @@ const MessageCenter = () => {
     const isAuthenticated = userStateStore((state) => state.isAuthenticated);
 
     useEffect(() => {
-        if (isAuthenticated && !hasLoaded) {
+        if (!isAuthenticated) return;
+        const { hasLoaded, isLoading } = managerMessageStore.getState();
+        if (!hasLoaded && !isLoading) {
             loadManagerMessages(0, 10, false);
         }
-    }, [isAuthenticated, hasLoaded, loadManagerMessages]);
+    }, [isAuthenticated, loadManagerMessages]);
 
     const displayManagerMessages = isAuthenticated ? managermessages : [];
     const sortedManagerMessages = [...displayManagerMessages];

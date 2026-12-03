@@ -12,6 +12,7 @@ export const alertStateStore = create((set, get) => ({
     isConnecting: false,
     connectionError: null,
     hasLoaded: false,
+    isLoading: false,
     isLoadingMore: false,
 
     addNotification: (notification) => {
@@ -24,14 +25,19 @@ export const alertStateStore = create((set, get) => ({
             timestamp: notification.timestamp || new Date().toISOString()
         };
 
-        set((state) => ({
-            notifications: [newNotification, ...state.notifications],
-            totalElements: state.totalElements + 1
-        }));
+        set((state) => {
+            if (state.notifications.some((n) => String(n.id) === String(newNotification.id))) {
+                return state;
+            }
+            return {
+                notifications: [newNotification, ...state.notifications],
+                totalElements: state.totalElements + 1
+            };
+        });
     },
 
     loadNotifications: async () => {
-        return get().fetchNotifications(0, get().pageSize, true);
+        return get().fetchNotifications(0, get().pageSize, false);
     },
 
     refetchNotifications: async () => {
@@ -43,8 +49,11 @@ export const alertStateStore = create((set, get) => ({
         if (isLoadingMore || currentPage >= totalPages - 1) return;
 
         set({ isLoadingMore: true });
-        await get().fetchNotifications(currentPage + 1, get().pageSize);
-        set({ isLoadingMore: false });
+        try {
+            await get().fetchNotifications(currentPage + 1, get().pageSize, true);
+        } finally {
+            set({ isLoadingMore: false });
+        }
     },
 
     fetchNotifications: async (pageArg = 0, sizeArg = 10, forceArg = false) => {
@@ -52,9 +61,10 @@ export const alertStateStore = create((set, get) => ({
         let size = typeof sizeArg === 'number' ? sizeArg : 10;
         let force = forceArg;
 
-
+        if (get().isLoading && page === 0) return;
         if (!force && get().hasLoaded && page === 0) return;
 
+        set({ isLoading: true });
         try {
             const response = await ApiService.alert.get_list({ page, size });
             const data = response.data;
@@ -103,6 +113,8 @@ export const alertStateStore = create((set, get) => ({
         } catch (error) {
             console.error("Failed to fetch notifications:", error);
             set({ hasLoaded: true });
+        } finally {
+            set({ isLoading: false });
         }
     },
 
@@ -114,7 +126,9 @@ export const alertStateStore = create((set, get) => ({
                     String(n.id) === String(id) ? { ...n, read: true } : n
                 )
             }));
-        } catch (error) { }
+        } catch (error) {
+            console.error("Failed to mark notification as read:", error);
+        }
     },
 
     markNotificationsAsRead: async () => {
@@ -123,7 +137,9 @@ export const alertStateStore = create((set, get) => ({
             set((state) => ({
                 notifications: state.notifications.map(n => ({ ...n, read: true }))
             }));
-        } catch (error) { }
+        } catch (error) {
+            console.error("Failed to mark all notifications as read:", error);
+        }
     },
 
     removeNotification: async (id) => {
@@ -132,14 +148,18 @@ export const alertStateStore = create((set, get) => ({
             set((state) => ({
                 notifications: state.notifications.filter((n) => String(n.id) !== String(id))
             }));
-        } catch (error) { }
+        } catch (error) {
+            console.error("Failed to remove notification:", error);
+        }
     },
 
     clearNotifications: async () => {
         try {
             await ApiService.alert.get_delete_all();
             set({ notifications: [] });
-        } catch (error) { }
+        } catch (error) {
+            console.error("Failed to clear notifications:", error);
+        }
     },
 
     onMessageReceived: (message) => {
@@ -147,7 +167,7 @@ export const alertStateStore = create((set, get) => ({
             let parsedBody;
             try {
                 parsedBody = JSON.parse(message.body);
-            } catch (e) {
+            } catch {
                 parsedBody = message.body;
             }
 
@@ -158,7 +178,11 @@ export const alertStateStore = create((set, get) => ({
 
             const alertType = headers['eventSubType'] || headers['eventType'] || (parsedBody && parsedBody.type) || 'NORMAL';
             const sender = headers['sender'] || (parsedBody && (parsedBody.publisher || parsedBody.sender)) || 'System';
-            const alertId = headers['alertId'] || headers['message-id'] || (parsedBody && parsedBody.id) || Date.now();
+            const rawAlertId = headers['alertId'] || headers['message-id'] || (parsedBody && parsedBody.id) || Date.now();
+            const parsedAlertId = Number(rawAlertId);
+            const normalizedAlertId = !Number.isNaN(parsedAlertId) && String(parsedAlertId) === String(rawAlertId)
+                ? parsedAlertId
+                : String(rawAlertId);
             const alertTime = headers['alertTime'] || (parsedBody && (parsedBody.timestamp || parsedBody.alertTime)) || new Date().toISOString();
 
             let content = '';
@@ -171,14 +195,16 @@ export const alertStateStore = create((set, get) => ({
             }
 
             get().addNotification({
-                id: Number(alertId),
+                id: normalizedAlertId,
                 type: alertType,
                 publisher: sender,
                 content: content,
                 read: (parsedBody && parsedBody.read) || false,
                 timestamp: alertTime
             });
-        } catch (error) { }
+        } catch (error) {
+            console.error("Failed to process alert message:", error);
+        }
     },
 
     connect: () => {
@@ -195,6 +221,8 @@ export const alertStateStore = create((set, get) => ({
             totalPages: 0,
             totalElements: 0,
             hasLoaded: false,
+            isLoading: false,
+            isLoadingMore: false,
             isConnected: false,
             isConnecting: false,
             connectionError: null

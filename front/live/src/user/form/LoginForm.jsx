@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Form, Button } from "react-bootstrap";
 import { userStateStore } from "../../common/context/userStateStore";
-import { alertStateStore } from "../../common/context/alertStateStore";
 import ApiService from "../../common/api/ApiService";
 import { useNavigate } from "react-router-dom";
 import { API_END_POINT } from "../../common/api/Api";
@@ -36,16 +35,11 @@ function LoginForm() {
       if (data.result) {
         await getUserInfo();
         await getUserChannel();
-        // 로그인 성공 즉시 서버에서 알림 가져오기 및 연결 시작
-        const alertStore = alertStateStore.getState();
-        await alertStore.fetchNotifications();
-        alertStore.connect();
-
         navigate("/user/mypage");
       }
 
     } catch (error) {
-      alert(error);
+      alert(error.message || "로그인에 실패했습니다.");
     }
   };
 

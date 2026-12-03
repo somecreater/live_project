@@ -26,10 +26,15 @@ export const managerMessageStore = create((set, get) => ({
             timestamp: message.timestamp || new Date().toISOString(),
         }
 
-        set((state) => ({
-            managermessages: [newMessage, ...state.managermessages],
-            totalElements: state.totalElements + 1
-        }));
+        set((state) => {
+            if (state.managermessages.some((m) => String(m.id) === String(newMessage.id))) {
+                return state;
+            }
+            return {
+                managermessages: [newMessage, ...state.managermessages],
+                totalElements: state.totalElements + 1
+            };
+        });
     },
 
     loadMoreManagerMessages: async () => {
@@ -79,9 +84,16 @@ export const managerMessageStore = create((set, get) => ({
                     totalElements: totalElements || state.totalElements,
                     hasLoaded: true,
                 }));
+            } else {
+                set((state) => ({
+                    managermessages: pageArg === 0 ? [] : state.managermessages,
+                    currentPage: pageArg,
+                    hasLoaded: true,
+                }));
             }
         } catch (error) {
             console.error("Failed to fetch manager messages:", error);
+            set({ hasLoaded: true });
         } finally {
             set({ isLoading: false });
         }
@@ -94,7 +106,7 @@ export const managerMessageStore = create((set, get) => ({
             if (data && data.result) {
                 set((state) => ({
                     managermessages: state.managermessages.map(message =>
-                        message.id === id ? { ...message, read: true } : message
+                        String(message.id) === String(id) ? { ...message, read: true } : message
                     )
                 }));
             }
@@ -123,7 +135,7 @@ export const managerMessageStore = create((set, get) => ({
             const data = response.data;
             if (data && data.result) {
                 set((state) => ({
-                    managermessages: state.managermessages.filter(message => message.id !== id),
+                    managermessages: state.managermessages.filter(message => String(message.id) !== String(id)),
                     totalElements: Math.max(0, state.totalElements - 1)
                 }));
             }
@@ -154,7 +166,7 @@ export const managerMessageStore = create((set, get) => ({
             let parsedBody;
             try {
                 parsedBody = JSON.parse(message.body);
-            } catch (e) {
+            } catch {
                 parsedBody = message.body;
             }
 

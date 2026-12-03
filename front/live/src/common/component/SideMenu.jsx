@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
 import { Button, Nav } from "react-bootstrap";
 import { FaHome, FaHistory, FaThumbsUp, FaThumbsDown, FaBookmark, FaVideo } from "react-icons/fa";
 import { Link } from "react-router-dom";
+import { userStateStore } from "../context/userStateStore";
 
 const SideItem = [
   { title: "전체 동영상", link: "/video", icon: <FaVideo /> },
@@ -13,14 +13,8 @@ const SideItem = [
 ];
 
 function SideMenu({ collapsed, toggle }) {
-  const [loginId, setLoginId] = useState(null);
-
-  useEffect(() => {
-    const id = localStorage.getItem("loginId");
-    if (loginId !== id) {
-      setLoginId(id);
-    }
-  });
+  const isAuthenticated = userStateStore((state) => state.isAuthenticated);
+  const isLoggedIn = isAuthenticated || Boolean(localStorage.getItem("loginId"));
 
   return (
     <div className="sidebar-inner">
@@ -28,7 +22,7 @@ function SideMenu({ collapsed, toggle }) {
         {collapsed ? "▶" : "◀"}
       </Button>
       <Nav defaultActiveKey="/home" className="flex-column nav-menu">
-        {loginId ?
+        {isLoggedIn ?
           (SideItem.map(item => (
             <Nav.Item key={item.title}>
               <Nav.Link as={Link} to={item.link} className="nav-link-custom">

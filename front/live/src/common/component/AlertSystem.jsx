@@ -38,6 +38,7 @@ const AlertSystem = () => {
                 refetchNotifications(),
                 loadManagerMessages(0, 10, true)
             ]).then(() => {
+                if (!userStateStore.getState().isAuthenticated) return;
                 connect();
                 connectManager();
             });

@@ -1,6 +1,6 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useEffect } from 'react';
 import { Dropdown, Badge, Button } from 'react-bootstrap';
-import { FaBell, FaTrash, FaCheckDouble, FaVideo, FaBroadcastTower, FaEdit, FaTrashAlt, FaComment, FaUser, FaCheckCircle } from 'react-icons/fa';
+import { FaBell, FaTrash, FaVideo, FaBroadcastTower, FaEdit, FaTrashAlt, FaComment, FaUser, FaCheckCircle } from 'react-icons/fa';
 import { alertStateStore } from '../context/alertStateStore';
 import { userStateStore } from '../context/userStateStore';
 import './NotificationCenter.css';
@@ -20,9 +20,10 @@ const NotificationCenter = () => {
     const isAuthenticated = userStateStore((state) => state.isAuthenticated);
 
     useEffect(() => {
-        // 로그인 시 바로 알림 정보를 가져오도록 수정
-        if (isAuthenticated) {
-            fetchNotifications(0, 10, true);
+        if (!isAuthenticated) return;
+        const { hasLoaded, isLoading } = alertStateStore.getState();
+        if (!hasLoaded && !isLoading) {
+            fetchNotifications(0, 10, false);
         }
     }, [isAuthenticated, fetchNotifications]);
 

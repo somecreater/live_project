@@ -3,6 +3,7 @@ import { Alert, Badge, Col, Container, Row, Spinner } from "react-bootstrap";
 import { FaLock, FaThumbsDown, FaThumbsUp } from "react-icons/fa";
 import { Link, useParams } from "react-router-dom";
 import ApiService from "../../common/api/ApiService";
+import { userStateStore } from "../../common/context/userStateStore";
 import VideoPlayer from "../component/VideoPlayer";
 import RelateVideoList from "../component/RelateVideoList";
 import CommentSection from "../component/CommentSection";
@@ -20,7 +21,8 @@ import "../component/Video.css";
  */
 function VideoDetailPage() {
     const { videoId } = useParams();
-    const loginId = localStorage.getItem("loginId");
+    const user = userStateStore((state) => state.user);
+    const loginId = user?.loginId || localStorage.getItem("loginId");
 
     const [video, setVideo] = useState(null);
     const [loading, setLoading] = useState(true);

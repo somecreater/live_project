@@ -8,11 +8,13 @@ import PostList from '../../post/component/PostList';
 import VideoList from '../../video/component/VideoList';
 import ApiService from '../../common/api/ApiService';
 import SubscribeButton from '../component/SubscribeButton';
+import { userStateStore } from '../../common/context/userStateStore';
 import './ChannelDetailPage.css';
 
 function ChannelDetailPage() {
     const { id } = useParams(); // URL에서 채널 ID 추출
-    const loginId = localStorage.getItem("loginId");
+    const user = userStateStore((state) => state.user);
+    const loginId = user?.loginId || localStorage.getItem("loginId");
     const [searchParams, setSearchParams] = useSearchParams();
     const [isSubscribed, setIsSubscribed] = useState(false);
     const [subscriptionData, setSubscriptionData] = useState(null);
@@ -59,10 +61,10 @@ function ChannelDetailPage() {
                 }
             } catch (err) {
                 console.error('채널 정보 로딩 실패:', err);
-                if (err.response?.status === 404) {
+                if (err.status === 404 || err.response?.status === 404) {
                     setError('존재하지 않는 채널입니다.');
                 } else {
-                    setError('채널 정보를 불러오는데 실패했습니다.');
+                    setError(err.message || '채널 정보를 불러오는데 실패했습니다.');
                 }
             } finally {
                 setLoading(false);

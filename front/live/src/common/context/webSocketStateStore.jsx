@@ -23,7 +23,7 @@ export const webSocketStateStore = create((set, get) => ({
         messageListeners.delete(callback);
     },
 
-    //웹소켓 연결
+    // 웹소켓 연결
     connect: () => {
         const state = get();
         if (state.isConnected || state.isConnecting) return;
@@ -34,7 +34,9 @@ export const webSocketStateStore = create((set, get) => ({
             if (stompClient) {
                 try {
                     stompClient.deactivate();
-                } catch (e) { }
+                } catch (err) {
+                    console.warn('기존 STOMP 연결 해제 중 오류:', err);
+                }
                 stompClient = null;
             }
 
@@ -56,11 +58,19 @@ export const webSocketStateStore = create((set, get) => ({
                     isReconnecting = false;
 
                     stompClient.subscribe(API_END_POINT.alert.alert_subscribe, (message) => {
-                        messageListeners.forEach(listener => listener(message));
+                        [...messageListeners].forEach((listener) => {
+                            try {
+                                listener(message);
+                            } catch (err) {
+                                console.error('WebSocket 메시지 리스너 처리 오류:', err);
+                            }
+                        });
                     });
                 },
                 debug: (str) => {
-                    console.log('STOMP:', str);
+                    if (import.meta.env.DEV) {
+                        console.log('STOMP:', str);
+                    }
                 },
 
                 onStompError: (frame) => {
@@ -100,26 +110,35 @@ export const webSocketStateStore = create((set, get) => ({
 
         if (reconnectTimeout) clearTimeout(reconnectTimeout);
         reconnectTimeout = setTimeout(() => {
-            set({ reconnectAttempts: state.reconnectAttempts + 1 });
+            set((prev) => ({ reconnectAttempts: prev.reconnectAttempts + 1 }));
             isReconnecting = false;
             get().connect();
         }, delay);
     },
 
-    disconnect: () => {
+    disconnect: (force = false) => {
+        if (!force && messageListeners.size > 0) {
+            return;
+        }
+
         if (reconnectTimeout) {
             clearTimeout(reconnectTimeout);
             reconnectTimeout = null;
         }
+        isReconnecting = false;
 
         if (stompClient) {
             try {
                 stompClient.deactivate();
-            } catch (error) { }
+            } catch (error) {
+                console.warn('STOMP 연결 해제 중 오류:', error);
+            }
             stompClient = null;
         }
 
-        messageListeners.clear();
+        if (force) {
+            messageListeners.clear();
+        }
 
         set({
             isConnected: false,

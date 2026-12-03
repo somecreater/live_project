@@ -3,6 +3,7 @@ import PropTypes from "prop-types";
 import { Alert, Button, Form, InputGroup, Spinner } from "react-bootstrap";
 import { FaChevronDown, FaSearch, FaVideo } from "react-icons/fa";
 import ApiService from "../../common/api/ApiService";
+import { userStateStore } from "../../common/context/userStateStore";
 import VideoCard from "./VideoCard";
 import { VIDEO_SORT_OPTIONS } from "../service/VideoFormatter";
 import "./Video.css";
@@ -19,7 +20,8 @@ const PAGE_SIZE = 20;
  * @param {string} title - 목록 제목
  */
 function VideoList({ channelName, isOwner = false, title = "동영상" }) {
-    const loginId = localStorage.getItem("loginId");
+    const user = userStateStore((state) => state.user);
+    const loginId = user?.loginId || localStorage.getItem("loginId");
 
     const [videos, setVideos] = useState([]);
     const [page, setPage] = useState(0);

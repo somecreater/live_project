@@ -20,16 +20,16 @@ const ApiService = {
   },
   manager_message: {
     get_list: (dto) => RefreshApi.post(API_END_POINT.manager_message.get_list, dto),
-    read_message: (id) => RefreshApi.post(`${API_END_POINT.manager_message.read_message}/${id}`),
+    read_message: (id) => RefreshApi.post(`${API_END_POINT.manager_message.read_message}/${encodeURIComponent(id)}`),
     read_message_all: () => RefreshApi.post(API_END_POINT.manager_message.read_message_all),
-    delete_message: (id) => RefreshApi.post(`${API_END_POINT.manager_message.delete_message}/${id}`),
+    delete_message: (id) => RefreshApi.post(`${API_END_POINT.manager_message.delete_message}/${encodeURIComponent(id)}`),
     delete_message_all: () => RefreshApi.post(API_END_POINT.manager_message.delete_message_all)
   },
   alert: {
     get_list: (dto) => RefreshApi.post(API_END_POINT.alert.get_list, dto),
-    get_read: (id) => RefreshApi.post(`${API_END_POINT.alert.read_alert}/${id}`),
+    get_read: (id) => RefreshApi.post(`${API_END_POINT.alert.read_alert}/${encodeURIComponent(id)}`),
     get_read_all: () => RefreshApi.post(API_END_POINT.alert.read_alert_all),
-    get_delete: (id) => RefreshApi.post(`${API_END_POINT.alert.delete_alert}/${id}`),
+    get_delete: (id) => RefreshApi.post(`${API_END_POINT.alert.delete_alert}/${encodeURIComponent(id)}`),
     get_delete_all: () => RefreshApi.post(API_END_POINT.alert.delete_alert_all)
   },
   user: {
@@ -56,24 +56,31 @@ const ApiService = {
       headers: { 'Content-Type': 'multipart/form-data' }
     }),
     delete: () => RefreshApi.post(API_END_POINT.user_profile_image.delete),
-    get_info: (userId) => RefreshApi.get(`${API_END_POINT.user_profile_image.get_info}?user_id=${userId}`),
-    download: (userId) => RefreshApi.get(`${API_END_POINT.user_profile_image.download}?user_id=${userId}`, {
+    get_info: (userId) => RefreshApi.get(API_END_POINT.user_profile_image.get_info, {
+      params: { user_id: userId }
+    }),
+    download: (userId) => RefreshApi.get(API_END_POINT.user_profile_image.download, {
+      params: { user_id: userId },
       responseType: 'blob'
     }),
-    read_image: (userId) => RefreshApi.get(`${API_END_POINT.user_profile_image.read_image}?user_id=${userId}`)
+    read_image: (userId) => RefreshApi.get(API_END_POINT.user_profile_image.read_image, {
+      params: { user_id: userId }
+    })
   },
 
   channel: {
     create: (dto) => RefreshApi.post(API_END_POINT.channel.create, dto),
     update: (dto) => RefreshApi.post(API_END_POINT.channel.update, dto),
     delete: (dto) => RefreshApi.post(API_END_POINT.channel.delete, dto),
-    info: (id) => RefreshApi.get(`${API_END_POINT.channel.info}/${id}`),
+    info: (id) => RefreshApi.get(`${API_END_POINT.channel.info}/${encodeURIComponent(id)}`),
     my_channel: () => RefreshApi.get(API_END_POINT.channel.my_channel),
     search: (dto) => RefreshApi.post(API_END_POINT.channel.search, dto)
   },
 
   subscription: {
-    is_subscribed: (channel_name) => RefreshApi.get(`${API_END_POINT.subscription.is_subscribed}?channel_name=${channel_name}`),
+    is_subscribed: (channel_name) => RefreshApi.get(API_END_POINT.subscription.is_subscribed, {
+      params: { channel_name }
+    }),
     user_list: (dto) => RefreshApi.post(API_END_POINT.subscription.user_list, dto),
     my_subscription: (dto) => RefreshApi.post(API_END_POINT.subscription.my_subscription, dto),
     channel_list: (dto) => RefreshApi.post(API_END_POINT.subscription.channel_list, dto),
@@ -88,15 +95,20 @@ const ApiService = {
       headers: { 'Content-Type': 'multipart/form-data' }
     }),
     delete: () => RefreshApi.post(API_END_POINT.cover.delete),
-    get_info: (channelName) => RefreshApi.get(`${API_END_POINT.cover.get_info}?channel_name=${channelName}`),
-    download: (channelName) => RefreshApi.get(`${API_END_POINT.cover.download}?channel_name=${channelName}`, {
+    get_info: (channelName) => RefreshApi.get(API_END_POINT.cover.get_info, {
+      params: { channel_name: channelName }
+    }),
+    download: (channelName) => RefreshApi.get(API_END_POINT.cover.download, {
+      params: { channel_name: channelName },
       responseType: 'blob'
     }),
-    read_image: (channelName) => RefreshApi.get(`${API_END_POINT.cover.read_image}?channel_name=${channelName}`)
+    read_image: (channelName) => RefreshApi.get(API_END_POINT.cover.read_image, {
+      params: { channel_name: channelName }
+    })
   },
 
   post: {
-    read: (id) => RefreshApi.get(`${API_END_POINT.post.read}/${id}`),
+    read: (id) => RefreshApi.get(`${API_END_POINT.post.read}/${encodeURIComponent(id)}`),
     list: (dto) => RefreshApi.post(API_END_POINT.post.list, dto),
     write: (dto) => RefreshApi.post(API_END_POINT.post.write, dto),
     update: (dto) => RefreshApi.post(API_END_POINT.post.update, dto),
