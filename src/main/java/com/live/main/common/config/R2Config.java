@@ -46,7 +46,8 @@ public class R2Config {
                 .build();
     }
 
-    @Bean("r2Client")
+    // R2 사용처는 @Qualifier("r2Client")로 명시 주입한다.
+    @Bean(name = "r2Client", defaultCandidate = false)
     public S3Client r2Client(){
         return S3Client.builder()
                 .credentialsProvider(
