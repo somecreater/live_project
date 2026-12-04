@@ -91,6 +91,7 @@ public class SecurityConfig{
                 "/notify/**",
                 "/topic/alerts/**").permitAll()
                 .requestMatchers("/manager/**").hasRole("MANAGER")
+            .requestMatchers("/api/redis/**").hasRole("MANAGER")
             .requestMatchers("/api/**").authenticated()
         ).formLogin(AbstractHttpConfigurer::disable)
         .httpBasic(AbstractHttpConfigurer::disable);

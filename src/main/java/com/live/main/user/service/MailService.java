@@ -106,15 +106,24 @@ public class MailService implements MailServiceInterface {
 
   @Override
   public boolean CheckVerification(String mail, String code) {
-    String savedCode= emailVerificationRepository.get(mail);
-    if(savedCode.compareTo(code)==0) {
+    if (emailVerificationRepository.consumeVerificationCode(mail, code)) {
       log.info("{}님 이메일 인증 성공",mail);
-      emailVerificationRepository.delete(mail);
       return true;
     }else{
       log.info("{}님이 코드 불일치로 이메일 인증에 실패하였습니다.",mail);
       return false;
     }
+  }
+
+  @Override
+  public boolean CheckAccountEmailVerification(String mail, String code) {
+    if (!emailVerificationRepository.consumeVerificationCode(mail, code)) {
+      log.info("{}님이 코드 불일치로 이메일 인증에 실패하였습니다.",mail);
+      return false;
+    }
+    emailVerificationRepository.markAccountEmailVerified(mail);
+    log.info("{}님 계정 이메일 인증 성공",mail);
+    return true;
   }
 
   @Override

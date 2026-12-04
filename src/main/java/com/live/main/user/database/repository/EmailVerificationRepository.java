@@ -16,9 +16,10 @@ import java.util.concurrent.TimeUnit;
 public class EmailVerificationRepository {
 
   private final RedisService redisService;
-  private final String PREFIX="VERIFY_EMAIL:";
-  private final String VERIFIED_PREFIX="CACHE_MAIL:";
-  private final String LIMIT_PREFIX="LIMIT_VERIFY_EMAIL:";
+  private static final String PREFIX="VERIFY_EMAIL:";
+  private static final String VERIFIED_PREFIX="CACHE_MAIL:";
+  private static final String ACCOUNT_VERIFIED_PREFIX="ACCOUNT_VERIFIED_EMAIL:";
+  private static final String LIMIT_PREFIX="LIMIT_VERIFY_EMAIL:";
 
   @Value("${app.verification-limit}")
   private int LIMIT_EMAIL_NUM;
@@ -33,6 +34,20 @@ public class EmailVerificationRepository {
 
   public void delete(String email){
       redisService.delete(PREFIX+email);
+  }
+
+  public boolean consumeVerificationCode(String email, String token) {
+    return email != null && token != null
+        && redisService.compareAndDelete(PREFIX + email, token);
+  }
+
+  public void markAccountEmailVerified(String email) {
+    redisService.set(ACCOUNT_VERIFIED_PREFIX + email, "verified", 10, TimeUnit.MINUTES);
+  }
+
+  public boolean consumeAccountEmailVerification(String email) {
+    return email != null
+        && redisService.getAndDelete(ACCOUNT_VERIFIED_PREFIX + email) != null;
   }
 
   public void saveMailCache(String email, String LoginId){

@@ -142,11 +142,8 @@ public class UserController {
       @RequestBody UserDto userDto){
     log.info("[POST] /api/user/update - {}",principal.getUserid());
     Map<String,Object> result=new HashMap<>();
-    if(principal.getUserid().compareTo(userDto.getLoginId()) != 0){
-      throw new CustomException(ErrorCode.USER_BAD_REQUEST);
-    }
 
-    UserDto updateUser=userService.UpdateUser(userDto);
+    UserDto updateUser=userService.UpdateUser(principal.getUserid(), userDto);
     if(updateUser == null){
       throw new CustomException(ErrorCode.USER_BAD_REQUEST);
     }else{

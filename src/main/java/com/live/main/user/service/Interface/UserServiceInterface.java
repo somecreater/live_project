@@ -14,7 +14,7 @@ public interface UserServiceInterface {
   /**회원 정보 가져오기 기능- 이메일 이용 */
   public UserDto GetUserInfoByEmail(String email);
   /**회원 정보 수정 기능 */
-  public UserDto UpdateUser(UserDto userDto);
+  public UserDto UpdateUser(String userId, UserDto userDto);
   /**비밀번호 수정 기능 */
   public boolean UpdatePassword(String userId, String oldPass, String newPass);
   /**회원 탈퇴 기능 */

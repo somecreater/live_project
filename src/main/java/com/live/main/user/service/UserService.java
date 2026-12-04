@@ -5,8 +5,10 @@ import com.live.main.common.exception.CustomException;
 import com.live.main.user.database.dto.CustomUserDetails;
 import com.live.main.user.database.dto.UserDto;
 import com.live.main.user.database.entity.LoginType;
+import com.live.main.user.database.entity.UserType;
 import com.live.main.user.database.entity.UsersEntity;
 import com.live.main.user.database.mapper.UserMapper;
+import com.live.main.user.database.repository.EmailVerificationRepository;
 import com.live.main.user.database.repository.LoginRepository;
 import com.live.main.user.database.repository.UserRepository;
 import com.live.main.user.service.Interface.UserServiceInterface;
@@ -32,6 +34,7 @@ public class UserService implements UserServiceInterface, UserDetailsService {
   private final UserRepository userRepository;
   private final LoginRepository loginRepository;
   private final UserMapper userMapper;
+  private final EmailVerificationRepository emailVerificationRepository;
 
   /**사용자 아이디로 사용자 인증 객체 생성 */
   @Transactional(readOnly = true)
@@ -47,13 +50,11 @@ public class UserService implements UserServiceInterface, UserDetailsService {
   @Transactional
   @Override
   public UserDto RegisterUser(UserDto userDto) {
-    UsersEntity users = null;
+    UsersEntity users;
     if( userDto == null
-      || userDto.getUserType() == null
       || userDto.getEmail() == null
       || userDto.getLoginId() == null
       || userDto.getNickname() == null
-      || userDto.getLoginType() == null
       || userDto.getPassword() == null){
       log.info("회원 등록을 시도하려고 했고 일부 정보가 누락되었습니다");
       throw new CustomException(ErrorCode.SIGN_BAD_REQUEST);
@@ -64,9 +65,12 @@ public class UserService implements UserServiceInterface, UserDetailsService {
     )){
       throw new CustomException(ErrorCode.SIGN_BAD_REQUEST);
     }
-    if(userRepository.findByEmail(userDto.getEmail()).orElse(null) != null
-      || !userDto.isEmailVerification()){
+    if(userRepository.findByEmail(userDto.getEmail()).isPresent()){
       log.info("회원 등록에 사용된 이메일이 이미 존재하거나, 미인증 상태입니다.");
+      throw new CustomException(ErrorCode.SIGN_BAD_REQUEST);
+    }
+    if (!emailVerificationRepository.consumeAccountEmailVerification(userDto.getEmail())) {
+      log.info("회원 등록에 사용된 이메일이 서버에서 인증되지 않았습니다.");
       throw new CustomException(ErrorCode.SIGN_BAD_REQUEST);
     }
 
@@ -74,6 +78,10 @@ public class UserService implements UserServiceInterface, UserDetailsService {
     userDto.setUpdatedAt(LocalDateTime.now());
     users=userMapper.toEntity(userDto);
     users.setPassword(passwordEncoder.encode(userDto.getPassword()));
+    users.setId(null);
+    users.setEmailVerification(true);
+    users.setLoginType(LoginType.NORMAL);
+    users.setUserType(UserType.NORMAL);
     UsersEntity newUser = userRepository.save(users);
 
     UserDto newUserInfo= userMapper.toDto(newUser);
@@ -134,47 +142,40 @@ public class UserService implements UserServiceInterface, UserDetailsService {
 
   @Transactional
   @Override
-  public UserDto UpdateUser(UserDto userDto) {
+  public UserDto UpdateUser(String userId, UserDto userDto) {
       try {
-          UsersEntity users = null;
           if (userDto == null
-                  || userDto.getUserType() == null
+                  || userId == null
                   || userDto.getEmail() == null
-                  || userDto.getLoginId() == null
                   || userDto.getNickname() == null
-                  || userDto.getPhone() == null
-                  || userDto.getLoginType() == null
-                  || userDto.getPassword() == null) {
+                  || userDto.getPhone() == null) {
               log.info("회원 정보 수정을 시도하려고 했고 일부 정보가 누락되었습니다");
               throw new CustomException(ErrorCode.USER_BAD_REQUEST);
           }
-          users = userRepository.findByLoginId(userDto.getLoginId()).orElse(null);
+          UsersEntity users = userRepository.findByLoginId(userId).orElse(null);
           if (users == null) {
               log.info("존재하지 않는 회원입니다.");
               throw new CustomException(ErrorCode.USER_BAD_REQUEST);
           }
           if ((users.getLoginType() == LoginType.GOOGLE ||
                   users.getLoginType() == LoginType.KAKAO)
-                  && users.getEmail().compareTo(userDto.getEmail()) != 0) {
+                  && !users.getEmail().equals(userDto.getEmail())) {
               log.info("Google, Kakao 회원은 이메일 변경이 불가능합니다.");
               throw new CustomException(ErrorCode.USER_BAD_REQUEST);
 
           }
-          if (userDto.getUserType().name().compareTo(users.getUserType().name()) == 0
-                  && userDto.getEmail().compareTo(users.getEmail()) == 0
-                  && userDto.getNickname().compareTo(users.getNickname()) == 0
-                  && userDto.getPhone().compareTo(users.getPhone()) == 0) {
-              log.info("변경 가능한 정보들이 모두 일치하거나 다른 회원과 동일합니다.");
-              throw new CustomException(ErrorCode.USER_BAD_REQUEST);
+          if (!users.getEmail().equals(userDto.getEmail())) {
+              Optional<UsersEntity> emailOwner = userRepository.findByEmail(userDto.getEmail());
+              if (emailOwner.isPresent() && !emailOwner.get().getLoginId().equals(userId)) {
+                  throw new CustomException(ErrorCode.USER_BAD_REQUEST);
+              }
+              if (!emailVerificationRepository.consumeAccountEmailVerification(userDto.getEmail())) {
+                  throw new CustomException(ErrorCode.USER_BAD_REQUEST);
+              }
+              users.setEmail(userDto.getEmail());
+              users.setEmailVerification(true);
           }
 
-          users.setUserType(userDto.getUserType());
-          if ((users.getLoginType() != LoginType.GOOGLE &&
-                  users.getLoginType() != LoginType.KAKAO)
-                  && (users.getEmail().compareTo(userDto.getEmail()) != 0
-                  && userDto.isEmailVerification())) {
-              users.setEmail(userDto.getEmail());
-          }
           users.setNickname(userDto.getNickname());
           users.setPhone(userDto.getPhone());
           users.setUpdatedAt(LocalDateTime.now());
@@ -182,9 +183,10 @@ public class UserService implements UserServiceInterface, UserDetailsService {
           UserDto update = userMapper.toDto(updateUser);
           update.setPassword(null);
           return update;
+      } catch (CustomException e) {
+          throw e;
       } catch (Exception e) {
-          e.printStackTrace();
-          log.info("{}님의 정보를 수정하는 과정에서 오류 발생", userDto.getLoginId());
+          log.info("{}님의 정보를 수정하는 과정에서 오류 발생", userId);
           throw new CustomException(ErrorCode.USER_BAD_REQUEST);
       }
   }

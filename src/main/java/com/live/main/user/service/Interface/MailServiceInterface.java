@@ -12,6 +12,8 @@ public interface MailServiceInterface {
   public boolean sendVerification(String mail);
   /**인증번호 확인*/
   public boolean CheckVerification(String mail, String code);
+  /**회원가입 및 이메일 변경을 위한 이메일 인증 확인*/
+  public boolean CheckAccountEmailVerification(String mail, String code);
   /**아이디 찾기를 위한 이메일 전송*/
   public boolean sendMailForId(String mail);
   /**아이디 찾기를 위한 인증번호 확인*/

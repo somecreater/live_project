@@ -38,7 +38,8 @@ public class MailController {
   public ResponseEntity<?> verification(@RequestBody EmailVerification emailVerification){
     log.info("[POST] /public/mail/verification - {}", emailVerification.getEmail());
     Map<String,Object> result=new HashMap<>();
-    if(mailService.CheckVerification(emailVerification.getEmail(), emailVerification.getToken())){
+    if(mailService.CheckAccountEmailVerification(
+        emailVerification.getEmail(), emailVerification.getToken())){
       result.put("result",true);
       result.put("email",emailVerification.getEmail());
     }else{

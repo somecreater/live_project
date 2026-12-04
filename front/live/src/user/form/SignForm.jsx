@@ -76,6 +76,10 @@ function SignForm() {
     }
   }
   const handleSign = async (e) => {
+    if (!user.emailVerification) {
+      alert("회원가입을 위해 이메일 인증을 완료해주세요.");
+      return;
+    }
     try {
       const response = await ApiService.user.register(user);
       const data = response.data;
@@ -159,43 +163,6 @@ function SignForm() {
         <Form.Control className="form-control" type="text" name="nickname" placeholder="nickname" value={user.nickname} onChange={handleChange} />
         <Form.Label className="form-label">NickName</Form.Label>
       </Form.Floating>
-
-      <Form.Group className="mb-3">
-        <Form.Label className="form-label">권한</Form.Label>
-
-        <div className="form-check">
-          <Form.Check
-            className="form-check-input"
-            type="radio"
-            label="NORMAL"
-            name="userType"
-            value="NORMAL"
-            onChange={handleChange}
-          />
-        </div>
-
-        <div className="form-check">
-          <Form.Check
-            className="form-check-input"
-            type="radio"
-            label="STREAMER"
-            name="userType"
-            value="STREAMER"
-            onChange={handleChange}
-          />
-        </div>
-
-        <div className="form-check">
-          <Form.Check
-            className="form-check-input"
-            type="radio"
-            label="MANAGER"
-            name="userType"
-            value="MANAGER"
-            onChange={handleChange}
-          />
-        </div>
-      </Form.Group>
 
       <Button
         className="btn btn-primary w-100 mt-2"
