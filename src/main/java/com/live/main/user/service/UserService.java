@@ -81,7 +81,12 @@ public class UserService implements UserServiceInterface, UserDetailsService {
     users.setId(null);
     users.setEmailVerification(true);
     users.setLoginType(LoginType.NORMAL);
-    users.setUserType(UserType.NORMAL);
+    if(users.getUserType() == UserType.MANAGER){
+        throw new CustomException(ErrorCode.SIGN_BAD_REQUEST);
+    }
+    if(users.getUserType() == null){
+        users.setUserType(UserType.NORMAL);
+    }
     UsersEntity newUser = userRepository.save(users);
 
     UserDto newUserInfo= userMapper.toDto(newUser);

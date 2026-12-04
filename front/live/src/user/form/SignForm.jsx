@@ -164,6 +164,28 @@ function SignForm() {
         <Form.Label className="form-label">NickName</Form.Label>
       </Form.Floating>
 
+      <Form.Group className="mb-3">
+        <Form.Label className="form-label">회원 유형</Form.Label>
+        <Form.Check
+          type="radio"
+          id="userType-normal"
+          label="일반 회원 (NORMAL)"
+          name="userType"
+          value="NORMAL"
+          checked={user.userType === "NORMAL"}
+          onChange={handleChange}
+        />
+        <Form.Check
+          type="radio"
+          id="userType-streamer"
+          label="스트리머 (STREAMER)"
+          name="userType"
+          value="STREAMER"
+          checked={user.userType === "STREAMER"}
+          onChange={handleChange}
+        />
+      </Form.Group>
+
       <Button
         className="btn btn-primary w-100 mt-2"
         onClick={handleSign}>
