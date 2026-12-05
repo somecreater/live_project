@@ -17,6 +17,6 @@ public interface ProfileServiceInterface {
   public ProfileImageDto profile_get(String userLoginId);
   /**프로필 이미지 가져오기(파일) 기능*/
   public InputStreamResource profile_download(String userLoginId);
-  /**프로필 이미지 링크 가져오기 기능*/
+  /**프로필 이미지 링크 가져오기 기능(등록된 이미지가 없으면 null)*/
   public String profile_read(String userLoginId);
 }

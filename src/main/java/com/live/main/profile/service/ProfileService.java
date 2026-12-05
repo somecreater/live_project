@@ -82,9 +82,7 @@ public class ProfileService implements ProfileServiceInterface {
     if(userDto == null){
       throw new CustomException(ErrorCode.BAD_REQUEST);
     }
-    if(!commonService.isSafeFile(file)||file.getSize()>profileLimitSize){
-      throw new CustomException(ErrorCode.BAD_REQUEST);
-    }
+    commonService.validateImageFile(file, profileLimitSize);
 
     String uuid= UUID.randomUUID().toString().replaceAll("-","");
     String fileName=uuid+"_"+userDto.getLoginId()+"_profile";
@@ -215,8 +213,9 @@ public class ProfileService implements ProfileServiceInterface {
       String fileName;
       ProfileImageEntity profileImageEntity = profileImageRepository
                   .findByUsers_LoginId(userLoginId).orElse(null);
+      // 프로필 이미지를 등록하지 않은 사용자는 오류가 아닌 "이미지 없음"(null)으로 응답한다.
       if (profileImageEntity == null) {
-        throw new CustomException(ErrorCode.NOT_FOUND);
+        return null;
       }
 
       fileName = profileImageEntity.getImageName();

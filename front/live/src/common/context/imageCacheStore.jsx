@@ -38,6 +38,18 @@ export const imageCacheStore = create((set, get) => ({
                     });
                     return url;
                 }
+
+                // 프로필 이미지가 없는 사용자는 null로 캐시해 같은 요청을 반복하지 않는다.
+                set((state) => {
+                    const newCache = new Map(state.cache);
+                    newCache.set(userId, null);
+
+                    const newPending = new Map(state.pendingRequests);
+                    newPending.delete(userId);
+
+                    return { cache: newCache, pendingRequests: newPending };
+                });
+                return null;
             } catch (error) {
                 // 실패 시 pending 제거
                 set((state) => {

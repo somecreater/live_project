@@ -4,6 +4,14 @@ import ApiService from "../../common/api/ApiService";
 import { Button, Form, Image } from "react-bootstrap";
 import UserProfileImage from "../component/UserProfileImage";
 
+// 백엔드(CommonService.isSafeFile)가 허용하는 이미지 형식
+const ALLOWED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif"];
+
+function formatFileSize(bytes) {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
+  return `${Math.ceil(bytes / 1024)}KB`;
+}
+
 function UserProfileImageForm() {
   const { user, getUserProfile } = userStateStore();
   const [preViewUrl, setPreViewUrl] = useState("");
@@ -26,6 +34,14 @@ function UserProfileImageForm() {
     const selected = e.target.files?.[0];
     revokePreview(preViewUrl);
     if (!selected) {
+      setPreViewUrl("");
+      setFile(null);
+      return;
+    }
+    // 허용 형식만 미리 걸러낸다. 용량 한도는 서버 설정을 따르므로 초과 시 서버 응답 메시지(허용 용량 포함)로 안내한다.
+    if (!ALLOWED_IMAGE_TYPES.includes(selected.type)) {
+      alert("PNG, JPG, GIF 이미지만 업로드할 수 있습니다.");
+      e.target.value = "";
       setPreViewUrl("");
       setFile(null);
       return;
@@ -122,7 +138,10 @@ function UserProfileImageForm() {
           <span>프로필 이미지</span>
         </div>
       )}
-      <Form.Control type="file" accept="image/*" ref={fileInputRef} onChange={handleFilechange} className="mb-3" />
+      <Form.Control type="file" accept={ALLOWED_IMAGE_TYPES.join(",")} ref={fileInputRef} onChange={handleFilechange} className="mb-1" />
+      <Form.Text className="d-block text-muted mb-3">
+        PNG, JPG, GIF 형식{file != null ? ` · 선택한 파일 ${formatFileSize(file.size)}` : ""}
+      </Form.Text>
 
       <div className="d-flex gap-2 flex-wrap">
         {file != null && (
