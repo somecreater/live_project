@@ -62,9 +62,7 @@ public class CoverService implements CoverServiceInterface {
     if(channelDto == null){
       throw new CustomException(ErrorCode.BAD_REQUEST);
     }
-    if(!commonService.isSafeFile(file)||file.getSize()>profileLimitSize){
-      throw new CustomException(ErrorCode.BAD_REQUEST);
-    }
+    commonService.validateImageFile(file, profileLimitSize);
 
     String uuid= UUID.randomUUID().toString().replaceAll("-","");
     String filaName= uuid+"_"+channelDto.getName()+"_cover";

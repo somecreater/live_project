@@ -10,4 +10,6 @@ public interface CommonServiceInterface {
   public String maskData(String data);
   /**파일 검사*/
   public boolean isSafeFile(MultipartFile file);
+  /**이미지 파일 검사(비어 있음, 형식, 용량 초과를 구분된 에러로 알려줌)*/
+  public void validateImageFile(MultipartFile file, long limitSize);
 }

@@ -9,6 +9,8 @@ import org.springframework.validation.BindException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
@@ -41,6 +43,28 @@ public class ApiExceptionHandler {
     return ResponseEntity
         .status(ErrorCode.BAD_REQUEST.getStatus())
         .body(new ErrorResponse(ErrorCode.BAD_REQUEST.name(), ErrorCode.BAD_REQUEST.getMessage()));
+  }
+
+  /**
+   * 서블릿 단계의 업로드 용량 제한(spring.servlet.multipart.*)에 걸린 경우 500이 아닌 413으로 응답한다.
+   */
+  @ExceptionHandler(MaxUploadSizeExceededException.class)
+  public ResponseEntity<ErrorResponse> handleMaxUploadSize(MaxUploadSizeExceededException e) {
+    log.warn("업로드 용량 초과: {}", e.getMessage());
+    return ResponseEntity
+        .status(ErrorCode.FILE_TOO_LARGE.getStatus())
+        .body(new ErrorResponse(ErrorCode.FILE_TOO_LARGE.name(), ErrorCode.FILE_TOO_LARGE.getMessage()));
+  }
+
+  /**
+   * 존재하지 않는 API 경로는 500이 아닌 404로 응답한다.
+   */
+  @ExceptionHandler(NoResourceFoundException.class)
+  public ResponseEntity<ErrorResponse> handleNoResource(NoResourceFoundException e) {
+    log.warn("존재하지 않는 경로 요청: {}", e.getResourcePath());
+    return ResponseEntity
+        .status(ErrorCode.NOT_FOUND.getStatus())
+        .body(new ErrorResponse(ErrorCode.NOT_FOUND.name(), ErrorCode.NOT_FOUND.getMessage()));
   }
 
   @ExceptionHandler(Exception.class)

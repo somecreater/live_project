@@ -26,6 +26,10 @@ public enum ErrorCode {
   ACCESS_DENIED(HttpStatus.FORBIDDEN, "접근 권한이 없습니다."),
   ACCESS_LIMIT(HttpStatus.BAD_REQUEST,"요청 횟수가 너무 많습니다."),
 
+  FILE_EMPTY(HttpStatus.BAD_REQUEST, "업로드할 파일이 비어 있습니다."),
+  INVALID_FILE_TYPE(HttpStatus.BAD_REQUEST, "지원하지 않는 파일 형식입니다. PNG, JPG, GIF 이미지만 업로드할 수 있습니다."),
+  FILE_TOO_LARGE(HttpStatus.PAYLOAD_TOO_LARGE, "파일 크기가 허용 용량을 초과했습니다."),
+
   SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 내부에서 오류 발생.");
   private final HttpStatus status;
   private final String message;

@@ -52,4 +52,33 @@ public class CommonService implements CommonServiceInterface {
       return false;
     }
   }
+
+  /**
+   * 이미지 업로드 공통 검사.
+   * 실패 원인(빈 파일, 형식, 용량)을 구분해서 사용자에게 알려주고, 용량 초과 시 허용 용량을 함께 안내한다.
+   */
+  @Override
+  public void validateImageFile(MultipartFile file, long limitSize) {
+    if (file == null || file.isEmpty()) {
+      throw new CustomException(ErrorCode.FILE_EMPTY);
+    }
+    if (file.getSize() > limitSize) {
+      throw new CustomException(
+        ErrorCode.FILE_TOO_LARGE,
+        "이미지는 최대 " + formatSize(limitSize) + "까지 업로드할 수 있습니다. (선택한 파일: "
+          + formatSize(file.getSize()) + ")"
+      );
+    }
+    if (!isSafeFile(file)) {
+      throw new CustomException(ErrorCode.INVALID_FILE_TYPE);
+    }
+  }
+
+  /**바이트 단위를 KB/MB로 읽기 쉽게 변환*/
+  private String formatSize(long bytes) {
+    if (bytes >= 1024L * 1024L) {
+      return String.format("%.1fMB", bytes / (1024.0 * 1024.0));
+    }
+    return String.format("%.0fKB", Math.ceil(bytes / 1024.0));
+  }
 }
