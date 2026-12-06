@@ -47,21 +47,21 @@ public interface PostRepository extends JpaRepository<PostEntity, Long> {
 
     long deleteByChannelEntity_Name(String name);
 
-    @EntityGraph(attributePaths = {"channel"})
+    @EntityGraph(attributePaths = {"channelEntity"})
     @Query("SELECT p FROM PostEntity p")
     Page<PostEntity> findAll(Pageable pageable);
 
-    @EntityGraph(attributePaths = {"channel"})
+    @EntityGraph(attributePaths = {"channelEntity"})
     @Query("SELECT p FROM PostEntity p WHERE" +
            " p.title LIKE CONCAT('%', :title, '%')" )
     Page<PostEntity> findByTitleContains(@Param("title") String title, Pageable pageable);
 
-    @EntityGraph(attributePaths = {"channel"})
+    @EntityGraph(attributePaths = {"channelEntity"})
     @Query("SELECT p FROM PostEntity p WHERE" +
            " p.content LIKE CONCAT('%', :content, '%')" )
     Page<PostEntity> findByContentContains(@Param("content") String content, Pageable pageable);
 
-    @EntityGraph(attributePaths = {"channel"})
+    @EntityGraph(attributePaths = {"channelEntity"})
     @Query("SELECT p FROM PostEntity p WHERE" +
            " p.channelEntity.name LIKE CONCAT('%', :name, '%')" )
     Page<PostEntity> findByChannelEntity_NameContains(@Param("name") String name, Pageable pageable);

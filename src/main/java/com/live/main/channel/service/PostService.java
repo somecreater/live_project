@@ -8,6 +8,7 @@ import com.live.main.channel.service.Interface.PostServiceInterface;
 import com.live.main.common.database.dto.ErrorCode;
 import com.live.main.common.exception.CustomException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -172,6 +173,8 @@ public class PostService implements PostServiceInterface {
     }
   }
 
+  // 파생 삭제 쿼리(deleteBy...)는 트랜잭션이 필요하다. 없으면 TransactionRequiredException으로 채널 삭제·회원 탈퇴가 500으로 실패한다.
+  @Transactional
   @Override
   public boolean deletePostOnChannel(String channel_name) {
     try {
