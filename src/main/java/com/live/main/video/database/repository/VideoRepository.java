@@ -13,6 +13,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -121,4 +122,10 @@ public interface VideoRepository extends JpaRepository<VideoEntity, Long> {
             @Param("keyword") String keyword,
             Pageable pageable
     );
+
+    //관리 기능(VideoManageService, 2026-12-05)
+
+    /**채널에 속한 모든 영상 조회(삭제 처리된 영상 포함, 채널 삭제 시 정리용)*/
+    @Query("SELECT v FROM VideoEntity v WHERE v.channelEntity.name = :channelName")
+    List<VideoEntity> findAllByChannelName(@Param("channelName") String channelName);
 }
