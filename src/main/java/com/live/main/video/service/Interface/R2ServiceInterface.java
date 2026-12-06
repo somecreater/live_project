@@ -28,4 +28,7 @@ public interface R2ServiceInterface {
     public byte[] readRange(String objectKey, long start, long end);
     /** 지정된 Object Key의 R2 객체를 삭제 */
     public void deleteObject(String objectKey);
+
+    /**지정한 Prefix 아래의 모든 객체를 삭제하고 삭제한 객체 수를 반환*/
+    public int deleteObjectsByPrefix(String prefix);
 }

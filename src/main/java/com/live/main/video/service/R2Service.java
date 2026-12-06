@@ -178,4 +178,53 @@ public class R2Service implements R2ServiceInterface {
                         .build()
         );
     }
+
+    /**
+     * Prefix 아래 객체를 1000개 단위로 조회해 일괄 삭제한다.
+     * 빈 Prefix나 "/"는 버킷 전체 삭제로 이어질 수 있으므로 거부한다.
+     */
+    @Override
+    public int deleteObjectsByPrefix(String prefix) {
+        if (prefix == null || prefix.isBlank() || prefix.equals("/")) {
+            throw new IllegalArgumentException("삭제할 R2 Prefix가 비어 있습니다.");
+        }
+
+        int deletedCount = 0;
+        String continuationToken = null;
+
+        do {
+            ListObjectsV2Response listing = s3Client.listObjectsV2(
+                    ListObjectsV2Request.builder()
+                            .bucket(properties.videoBucketName())
+                            .prefix(prefix)
+                            .continuationToken(continuationToken)
+                            .maxKeys(1000)
+                            .build()
+            );
+
+            List<ObjectIdentifier> targets = listing.contents().stream()
+                    .map(object -> ObjectIdentifier.builder().key(object.key()).build())
+                    .toList();
+
+            if (!targets.isEmpty()) {
+                DeleteObjectsResponse response = s3Client.deleteObjects(
+                        DeleteObjectsRequest.builder()
+                                .bucket(properties.videoBucketName())
+                                .delete(Delete.builder().objects(targets).quiet(true).build())
+                                .build()
+                );
+
+                if (response.hasErrors() && !response.errors().isEmpty()) {
+                    log.warn("R2 객체 일부 삭제 실패. prefix={}, errors={}", prefix, response.errors().size());
+                }
+                deletedCount += targets.size() - response.errors().size();
+            }
+
+            continuationToken = Boolean.TRUE.equals(listing.isTruncated())
+                    ? listing.nextContinuationToken()
+                    : null;
+        } while (continuationToken != null);
+
+        return deletedCount;
+    }
 }
