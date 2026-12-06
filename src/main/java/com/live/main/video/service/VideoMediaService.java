@@ -317,6 +317,27 @@ public class VideoMediaService implements VideoMediaServiceInterface {
             throw new CustomException(ErrorCode.BAD_REQUEST);
         }
 
+        // 트랜스코딩 중에 사용자가 영상을 삭제한 경우, 뒤늦게 생성된 HLS 결과물을 정리하고 종료한다.
+        if (context.processingStatus() == ProcessingStatus.DELETED) {
+            try {
+                int deleted = r2service.deleteObjectsByPrefix(resultPrefix);
+                log.info(
+                        "Encoding result of deleted video removed. videoId={}, prefix={}, count={}",
+                        event.getVideoId(),
+                        resultPrefix,
+                        deleted
+                );
+            } catch (Exception exception) {
+                log.warn(
+                        "Failed to remove encoding result of deleted video. videoId={}, prefix={}, reason={}",
+                        event.getVideoId(),
+                        resultPrefix,
+                        exception.getMessage()
+                );
+            }
+            return;
+        }
+
         String masterObjectKey =
                 resultPrefix + "master.m3u8";
 
@@ -433,8 +454,14 @@ public class VideoMediaService implements VideoMediaServiceInterface {
             VideoEntity video = videoRepository
                     .findById(videoId)
                     .orElseThrow(() ->
-                            new CustomException(ErrorCode.BAD_REQUEST)
+                            new CustomException(ErrorCode.NOT_FOUND)
                     );
+
+            // 삭제된 영상은 존재하지 않는 영상과 같게 취급한다(상세 조회 API와 동일하게 404).
+            if (video.getProcessingStatus()
+                    == ProcessingStatus.DELETED) {
+                throw new CustomException(ErrorCode.NOT_FOUND);
+            }
 
             if (video.getProcessingStatus()
                     != ProcessingStatus.READY) {
