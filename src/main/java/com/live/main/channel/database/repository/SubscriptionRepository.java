@@ -4,6 +4,9 @@ import com.live.main.channel.database.entity.SubscriptionEntity;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
@@ -29,4 +32,9 @@ public interface SubscriptionRepository extends JpaRepository<SubscriptionEntity
     boolean existsByUserLoginIdAndChannelName(String user_login_id, String channel_name);
 
     Optional<SubscriptionEntity> findByUserLoginIdAndChannelName(String userLoginId, String channelName);
+
+    /**채널 이름 변경 시 구독 정보의 채널 이름도 함께 변경(구독은 채널을 이름 문자열로 참조)*/
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update SubscriptionEntity s set s.channelName = :newName where s.channelName = :oldName")
+    int updateChannelName(@Param("oldName") String oldName, @Param("newName") String newName);
 }

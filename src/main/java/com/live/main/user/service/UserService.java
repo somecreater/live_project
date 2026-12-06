@@ -98,15 +98,13 @@ public class UserService implements UserServiceInterface, UserDetailsService {
   @Override
   public UserDto LoginUser(String id, String pass) {
     UsersEntity loginUser=userRepository.findByLoginId(id).orElse(null);
-    String login_try_str=loginRepository.get(id);
-    int login_try= login_try_str == null ? 0 : Integer.parseInt(login_try_str);
     if(loginUser == null){
       log.info("{} 에 대한 정보가 없습니다.",id);
       throw new CustomException(ErrorCode.FAILURE_LOGIN);
     }
     if(!passwordEncoder.matches(pass, loginUser.getPassword())){
       log.info("{} 이 로그인을 시도하였고 비밀번호가 틀렸습니다", id);
-      login_try=loginRepository.save(id);
+      int login_try=loginRepository.save(id);
 
       if(login_try == Integer.MAX_VALUE){
         log.info("{}의 로그인 시도 횟수가 너무 많습니다. 메일 인증으로 비밀번호 초기화 필요합니다.", id);
@@ -115,10 +113,12 @@ public class UserService implements UserServiceInterface, UserDetailsService {
       throw new CustomException(ErrorCode.FAILURE_LOGIN);
     }
 
-    if(login_try == Integer.MAX_VALUE){
+    //비밀번호가 맞아도 실패 횟수 제한에 걸린 계정은 로그인할 수 없다(기존에는 항상 통과, 2026-12-06)
+    if(loginRepository.isLocked(id)){
       log.info("{}의 로그인 시도 횟수가 너무 많습니다. 메일 인증으로 비밀번호 초기화 필요합니다.", id);
       throw new CustomException(ErrorCode.LOGIN_LIMIT);
     }
+    loginRepository.delete(id);
     return userMapper.toDto(loginUser);
   }
 
@@ -209,6 +209,11 @@ public class UserService implements UserServiceInterface, UserDetailsService {
         log.info("존재하지 않는 회원입니다.");
         throw new CustomException(ErrorCode.USER_BAD_REQUEST);
       }
+      //토큰만으로 비밀번호를 바꾸지 못하도록 기존 비밀번호를 확인(2026-12-06)
+      if (oldPass == null || !passwordEncoder.matches(oldPass, user.getPassword())) {
+        log.info("{} 비밀번호 변경 시 기존 비밀번호가 일치하지 않습니다.", userId);
+        throw new CustomException(ErrorCode.USER_BAD_REQUEST, "기존 비밀번호가 일치하지 않습니다.");
+      }
 
       String encode = passwordEncoder.encode(newPass);
       user.setPassword(encode);
@@ -216,6 +221,8 @@ public class UserService implements UserServiceInterface, UserDetailsService {
       loginRepository.delete(userId);
 
       return true;
+    }catch (CustomException e){
+      throw e;
     }catch (Exception e){
       e.printStackTrace();
       log.info("비밀번호 변경 중 오류 발생");

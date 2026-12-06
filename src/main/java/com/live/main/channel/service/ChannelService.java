@@ -131,13 +131,29 @@ public class ChannelService implements ChannelServiceInterface {
       || channelDto.getUser_login_id().isBlank()){
       throw new CustomException(ErrorCode.BAD_REQUEST);
     }
-    ChannelEntity entity= channelRepository.findByName(channelDto.getName()).orElse(null);
-    if(entity == null){
+    //이름 변경을 지원하기 위해 변경 전 채널은 ID로 찾는다(새 이름으로 찾으면 변경 시 항상 실패, 2026-12-06)
+    if(channelDto.getId() == null){
       throw new CustomException(ErrorCode.BAD_REQUEST);
+    }
+    ChannelEntity entity= channelRepository.findById(channelDto.getId()).orElse(null);
+    if(entity == null){
+      throw new CustomException(ErrorCode.NOT_FOUND);
     }else if(entity.getUsers().getLoginId().compareTo(channelDto.getUser_login_id())!=0){
       throw new CustomException(ErrorCode.BAD_REQUEST);
     }
-    entity.setName(channelDto.getName());
+
+    String oldName= entity.getName();
+    String newName= channelDto.getName().trim();
+    if(!oldName.equals(newName)){
+      if(channelRepository.findByName(newName).isPresent()){
+        throw new CustomException(ErrorCode.CHANNEL_NAME_DUPLICATE);
+      }
+      //구독 정보는 채널을 이름으로 참조하므로 함께 변경
+      int renamed= subscriptionRepository.updateChannelName(oldName, newName);
+      log.info("채널 이름 변경. channelId={}, {} -> {}, subscription={}", entity.getId(), oldName, newName, renamed);
+    }
+
+    entity.setName(newName);
     entity.setDescription(channelDto.getDescription());
     entity.setUpdatedAt(LocalDateTime.now());
     ChannelEntity updateEntity= channelRepository.save(entity);

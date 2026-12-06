@@ -37,6 +37,12 @@ public class LoginRepository {
     return newCount.intValue();
   }
 
+  /**오늘 로그인 실패 횟수가 제한에 도달했는지(맞는 비밀번호로도 로그인 불가, 2026-12-06)*/
+  public boolean isLocked(String login_id){
+    String countStr= get(login_id);
+    return countStr != null && Integer.parseInt(countStr) >= LOGIN_LIMIT_TRY;
+  }
+
   public String get(String login_id){
     return redisService.get(PREFIX+login_id);
   }

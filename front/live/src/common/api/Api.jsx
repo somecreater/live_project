@@ -12,7 +12,8 @@ export const API_END_POINT = {
     get_message_list: `${API_BASE_URL}/manager/message_list`,
     get_video_list: `${API_BASE_URL}/manager/video_list`,
     get_post_list: `${API_BASE_URL}/manager/post_list`,
-    force_user_delete: `${API_BASE_URL}/manager/force_user_delete`,
+    // 강제 삭제는 /{id} 경로로 호출(2026-12-06)
+    force_user_delete: `${API_BASE_URL}/manager/force_delete`,
     force_channel_delete: `${API_BASE_URL}/manager/force_channel_delete`,
     force_message_delete: `${API_BASE_URL}/manager/force_message_delete`,
     force_video_delete: `${API_BASE_URL}/manager/force_video_delete`,
