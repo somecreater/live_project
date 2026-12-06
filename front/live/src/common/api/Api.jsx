@@ -115,6 +115,9 @@ export const API_END_POINT = {
     // 조회 기능(2026-11-29)
     list: `${API_BASE_URL}/api/v2/video/list`,
     channelList: `${API_BASE_URL}/api/v2/video/channel`,
-    detail: `${API_BASE_URL}/api/v2/video`
+    detail: `${API_BASE_URL}/api/v2/video`,
+    // 수정·삭제 기능(2026-12-05)
+    update: `${API_BASE_URL}/api/v2/video`,
+    remove: `${API_BASE_URL}/api/v2/video`
   }
 };

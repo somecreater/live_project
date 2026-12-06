@@ -9,7 +9,7 @@ import com.live.main.common.database.dto.AlertEvent;
 import com.live.main.common.database.dto.ErrorCode;
 import com.live.main.common.exception.CustomException;
 import com.live.main.user.database.dto.CustomUserDetails;
-import com.live.main.video.service.Interface.VideoServiceInterface;
+import com.live.main.video.service.Interface.VideoManageServiceInterface;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -29,7 +29,7 @@ import java.util.Map;
 public class ChannelController {
 
   private final ChannelServiceInterface channelService;
-  private final VideoServiceInterface videoService;
+  private final VideoManageServiceInterface videoManageService;
   private final CoverServiceInterface coverService;
   private final PostServiceInterface postService;
 
@@ -126,8 +126,8 @@ public class ChannelController {
       throw new CustomException(ErrorCode.BAD_REQUEST);
     }
 
-    //수정 필요(2026-11-25)
-    boolean video_delete= videoService.VideoDeleteOnChannel(channelDto.getName());
+    //채널의 영상 레코드·R2 파일 삭제(채널 FK 때문에 채널 삭제보다 먼저 수행, 2026-12-05)
+    boolean video_delete= videoManageService.deleteVideosOnChannel(channelDto.getName(), principal.getUserid());
     boolean cover_delete= coverService.cover_delete_on_channel(channelDto.getName());
     boolean post_delete= postService.deletePostOnChannel(channelDto.getName());
     boolean subscription_delete= channelService.deleteSubscriptionOnChannel(channelDto.getName());

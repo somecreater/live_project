@@ -9,6 +9,7 @@ import com.live.main.video.database.dto.Query.VideoPageResponse;
 import com.live.main.video.database.dto.Query.VideoSummaryResponse;
 import com.live.main.video.database.dto.Upload.MultipartUploadResponse;
 import com.live.main.video.database.dto.Upload.SingleUploadResponse;
+import com.live.main.video.service.Interface.VideoManageServiceInterface;
 import com.live.main.video.service.Interface.VideoMediaServiceInterface;
 import com.live.main.video.service.Interface.VideoQueryServiceInterface;
 import com.live.main.video.service.Interface.VideoUploadServiceInterface;
@@ -30,6 +31,7 @@ public class VideoRefactoringController {
     private final VideoUploadServiceInterface videoUploadService;
     private final VideoMediaServiceInterface videoMediaService;
     private final VideoQueryServiceInterface videoQueryService;
+    private final VideoManageServiceInterface videoManageService;
 
     @PostMapping("/single")
     /**
@@ -258,5 +260,51 @@ public class VideoRefactoringController {
                         userLoginId
                 )
         );
+    }
+
+    //수정·삭제 기능(2026-12-05)
+
+    @PatchMapping("/{videoId}")
+    /**
+     * 채널 소유자가 동영상 정보(제목, 설명, 공개 범위, 댓글 허용 여부)를 수정한다.
+     */
+    public ResponseEntity<VideoDetailResponse> updateVideo(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @PathVariable Long videoId,
+            @RequestParam String userLoginId,
+            @Valid @RequestBody VideoUpdateRequest request
+    ) {
+        log.info("[PATCH] /api/v2/video/{} - {}", videoId, userLoginId);
+        if(principal.getUserid().compareTo(userLoginId) != 0){
+            throw new CustomException(ErrorCode.BAD_REQUEST);
+        }
+        return ResponseEntity.ok(
+                videoManageService.updateVideo(
+                        videoId,
+                        userLoginId,
+                        request
+                )
+        );
+    }
+
+    @DeleteMapping("/{videoId}")
+    /**
+     * 채널 소유자가 동영상을 삭제한다.(R2 원본·HLS 파일도 함께 정리)
+     */
+    public ResponseEntity<Void> deleteVideo(
+            @AuthenticationPrincipal CustomUserDetails principal,
+            @PathVariable Long videoId,
+            @RequestParam String userLoginId
+    ) {
+        log.info("[DELETE] /api/v2/video/{} - {}", videoId, userLoginId);
+        if(principal.getUserid().compareTo(userLoginId) != 0){
+            throw new CustomException(ErrorCode.BAD_REQUEST);
+        }
+        videoManageService.deleteVideo(
+                videoId,
+                userLoginId
+        );
+
+        return ResponseEntity.noContent().build();
     }
 }

@@ -171,6 +171,16 @@ const ApiService = {
     getVideoDetail: (videoId, context) => RefreshApi.get(
       `${API_END_POINT.video_refactoring.detail}/${encodeURIComponent(videoId)}`,
       { params: { userLoginId: context.userLoginId } }
+    ),
+    // 수정·삭제 기능(2026-12-05), 채널 소유자만 가능
+    // dto: { title, description, visibility, allowComments }
+    updateVideo: (videoId, dto, context) => RefreshApi.patch(
+      `${API_END_POINT.video_refactoring.update}/${encodeURIComponent(videoId)}`, dto,
+      { params: { userLoginId: context.userLoginId } }
+    ),
+    deleteVideo: (videoId, context) => RefreshApi.delete(
+      `${API_END_POINT.video_refactoring.remove}/${encodeURIComponent(videoId)}`,
+      { params: { userLoginId: context.userLoginId }, timeout: 60000 }
     )
   }
 };

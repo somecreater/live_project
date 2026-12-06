@@ -14,7 +14,7 @@ import com.live.main.user.database.dto.ResetPasswordRequest;
 import com.live.main.user.database.dto.UserDto;
 import com.live.main.user.jwt.JwtService;
 import com.live.main.user.service.Interface.UserServiceInterface;
-import com.live.main.video.service.Interface.VideoServiceInterface;
+import com.live.main.video.service.Interface.VideoManageServiceInterface;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -42,7 +42,7 @@ public class UserController {
 
   private final UserServiceInterface userService;
   private final ChannelServiceInterface channelService;
-  private final VideoServiceInterface videoService;
+  private final VideoManageServiceInterface videoManageService;
   private final ProfileServiceInterface profileService;
   private final CoverServiceInterface coverService;
   private final PostServiceInterface postService;
@@ -189,13 +189,14 @@ public class UserController {
     }
     UserDto user=userService.LoginUser(loginRequest.getLoginId(), loginRequest.getPass());
     ChannelDto channelDto=channelService.getChannelInfoUser(user.getLoginId());
-    //수정 필요(2026-11-25)
-    boolean video_delete = videoService.VideoDeleteOnChannel(channelDto.getName());
+    //채널의 영상 레코드·R2 파일 삭제(채널 FK 때문에 채널 삭제보다 먼저 수행, 2026-12-05)
+    boolean video_delete = videoManageService.deleteVideosOnChannel(channelDto.getName(), user.getLoginId());
     boolean cover_delete= coverService.cover_delete_on_channel(channelDto.getName());
-    boolean channel_delete = channelService.deleteChannelOnUser(user.getLoginId());
-    boolean profile_delete= profileService.profile_delete_onUser(user.getLoginId());
+    //게시글·구독은 채널을 참조하므로 채널 삭제보다 먼저 지운다(2026-12-05)
     boolean post_delete= postService.deletePostOnChannel(channelDto.getName());
     boolean subscription_delete_1= channelService.deleteSubscriptionOnChannel(channelDto.getName());
+    boolean channel_delete = channelService.deleteChannelOnUser(user.getLoginId());
+    boolean profile_delete= profileService.profile_delete_onUser(user.getLoginId());
     boolean subscription_delete_2= channelService.deleteSubscriptionOnUser(user.getLoginId());
     boolean delete=userService.DeleteUser(user);
 
