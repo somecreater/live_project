@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
-import { Alert, Badge, Col, Container, Row, Spinner } from "react-bootstrap";
-import { FaLock, FaThumbsDown, FaThumbsUp } from "react-icons/fa";
-import { Link, useParams } from "react-router-dom";
+import { Alert, Badge, Button, Col, Container, Modal, Row, Spinner } from "react-bootstrap";
+import { FaEdit, FaLock, FaThumbsDown, FaThumbsUp, FaTrash } from "react-icons/fa";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import ApiService from "../../common/api/ApiService";
 import { userStateStore } from "../../common/context/userStateStore";
 import VideoPlayer from "../component/VideoPlayer";
 import RelateVideoList from "../component/RelateVideoList";
 import CommentSection from "../component/CommentSection";
+import VideoEditModal from "../form/VideoEditModal";
 import {
     formatFullDate,
     formatViewCount,
@@ -21,12 +22,18 @@ import "../component/Video.css";
  */
 function VideoDetailPage() {
     const { videoId } = useParams();
+    const navigate = useNavigate();
     const user = userStateStore((state) => state.user);
     const loginId = user?.loginId || localStorage.getItem("loginId");
 
     const [video, setVideo] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    // 수정·삭제(채널 소유자 전용, 2026-12-05)
+    const [showEdit, setShowEdit] = useState(false);
+    const [showDelete, setShowDelete] = useState(false);
+    const [deleting, setDeleting] = useState(false);
+    const [deleteError, setDeleteError] = useState("");
 
     useEffect(() => {
         let cancelled = false;
@@ -82,6 +89,21 @@ function VideoDetailPage() {
         );
     }
 
+    const handleDelete = async () => {
+        setDeleting(true);
+        setDeleteError("");
+        try {
+            await ApiService.video.deleteVideo(video.videoId, { userLoginId: loginId });
+            setShowDelete(false);
+            navigate(video.channelId ? `/channel/${video.channelId}` : "/video", { replace: true });
+        } catch (err) {
+            console.error("동영상 삭제 실패:", err);
+            setDeleteError(err.message || "동영상을 삭제하지 못했습니다.");
+        } finally {
+            setDeleting(false);
+        }
+    };
+
     const isReady = video.processingStatus === "READY";
     const statusInfo = getProcessingStatusInfo(video.processingStatus);
 
@@ -126,6 +148,17 @@ function VideoDetailPage() {
                         <div className="d-flex align-items-center gap-3 text-secondary">
                             <span><FaThumbsUp className="me-1" />{video.likeCount.toLocaleString()}</span>
                             <span><FaThumbsDown className="me-1" />{video.unlikeCount.toLocaleString()}</span>
+                            {video.owner && (
+                                <div className="d-flex gap-2">
+                                    <Button size="sm" variant="outline-secondary" onClick={() => setShowEdit(true)}>
+                                        <FaEdit className="me-1" />수정
+                                    </Button>
+                                    <Button size="sm" variant="outline-danger"
+                                        onClick={() => { setDeleteError(""); setShowDelete(true); }}>
+                                        <FaTrash className="me-1" />삭제
+                                    </Button>
+                                </div>
+                            )}
                         </div>
                     </div>
 
@@ -149,6 +182,40 @@ function VideoDetailPage() {
                     <RelateVideoList channelName={video.channelName} currentVideoId={video.videoId} />
                 </Col>
             </Row>
+
+            {video.owner && (
+                <>
+                    <VideoEditModal
+                        show={showEdit}
+                        video={video}
+                        userLoginId={loginId}
+                        onHide={() => setShowEdit(false)}
+                        onUpdated={(updated) => setVideo(updated)}
+                    />
+
+                    <Modal show={showDelete} onHide={deleting ? undefined : () => setShowDelete(false)} centered>
+                        <Modal.Header closeButton={!deleting}>
+                            <Modal.Title>동영상 삭제</Modal.Title>
+                        </Modal.Header>
+                        <Modal.Body>
+                            {deleteError && <div role="alert" className="text-danger mb-3">{deleteError}</div>}
+                            <p className="mb-1"><strong>{video.title}</strong> 영상을 삭제할까요?</p>
+                            <p className="text-muted small mb-0">
+                                원본 파일과 인코딩된 재생 파일이 함께 삭제되며 되돌릴 수 없습니다.
+                            </p>
+                        </Modal.Body>
+                        <Modal.Footer>
+                            <Button variant="secondary" onClick={() => setShowDelete(false)} disabled={deleting}>
+                                취소
+                            </Button>
+                            <Button variant="danger" onClick={handleDelete} disabled={deleting}>
+                                {deleting && <Spinner animation="border" size="sm" className="me-2" />}
+                                삭제
+                            </Button>
+                        </Modal.Footer>
+                    </Modal>
+                </>
+            )}
         </Container>
     );
 }

@@ -18,20 +18,21 @@ function PasswordForm({props}){
   };
   const handlePasswordChange= async (e)=>{
     e.preventDefault();
-    const response= await ApiService.user.reset_password({
-      userId: passwordResetRequest.userId,
-      org_pass: passwordResetRequest.org_pass,
-      new_pass: passwordResetRequest.new_pass
-    });
-    const data= response.data;
     try{
+      //요청도 try 안에서 보내야 기존 비밀번호 불일치 같은 서버 오류를 안내할 수 있다(2026-12-06)
+      const response= await ApiService.user.reset_password({
+        userId: passwordResetRequest.userId,
+        org_pass: passwordResetRequest.org_pass,
+        new_pass: passwordResetRequest.new_pass
+      });
+      const data= response.data;
       if(data.result){
         alert(data.UserId + '비밀번호 변경 성공');
       }else{
         alert(data.UserId + '비밀번호 변경 실패');
       }
     }catch(error){
-      alert("비밀번호 변경 실패");
+      alert(error.message || "비밀번호 변경 실패");
       console.log(error);
     }
   }
