@@ -352,6 +352,7 @@ public class VideoUploadService implements VideoUploadServiceInterface {
             }
 
             videoRepository.findById(context.videoId())
+                    .filter(video -> video.getProcessingStatus() != ProcessingStatus.DELETED)
                     .ifPresent(video ->
                             video.setProcessingStatus(
                                     ProcessingStatus.FAILED
@@ -415,7 +416,9 @@ public class VideoUploadService implements VideoUploadServiceInterface {
                 videoRepository.findById(context.videoId())
                         .ifPresent(video -> {
                             if (video.getProcessingStatus()
-                                    != ProcessingStatus.READY) {
+                                    != ProcessingStatus.READY
+                                    && video.getProcessingStatus()
+                                    != ProcessingStatus.DELETED) {
                                 video.setProcessingStatus(
                                         ProcessingStatus.FAILED
                                 );
@@ -496,6 +499,11 @@ public class VideoUploadService implements VideoUploadServiceInterface {
                     userLoginId
             );
 
+            //삭제된 영상의 업로드는 이어서 진행할 수 없다(완료 시 DELETED가 UPLOADED로 되살아나는 문제, 2026-12-06)
+            if (video.getProcessingStatus() == ProcessingStatus.DELETED) {
+                throw new CustomException(ErrorCode.NOT_FOUND);
+            }
+
             return toContext(session);
         });
 
@@ -544,6 +552,13 @@ public class VideoUploadService implements VideoUploadServiceInterface {
                             new CustomException(ErrorCode.BAD_REQUEST)
                     );
 
+            //완료 처리 중 영상이 삭제(세션 ABORTED)됐다면 상태를 되돌리지 않는다(2026-12-06)
+            if (video.getProcessingStatus() == ProcessingStatus.DELETED
+                    || session.getStatus() == UploadSessionStatus.ABORTED) {
+                log.warn("삭제된 영상의 업로드 완료 요청을 무시합니다. videoId={}, uploadId={}", videoId, uploadId);
+                throw new CustomException(ErrorCode.NOT_FOUND);
+            }
+
             session.setStatus(UploadSessionStatus.COMPLETED);
             session.setCompletedPartCount(completedPartCount);
             session.setCompletedAt(LocalDateTime.now());
@@ -560,7 +575,9 @@ public class VideoUploadService implements VideoUploadServiceInterface {
                         .findByUploadIdAndVideoId(uploadId, videoId)
                         .ifPresent(session -> {
                             if (session.getStatus()
-                                    != UploadSessionStatus.COMPLETED) {
+                                    != UploadSessionStatus.COMPLETED
+                                    && session.getStatus()
+                                    != UploadSessionStatus.ABORTED) {
                                 session.setStatus(
                                         UploadSessionStatus.FAILED
                                 );
@@ -569,6 +586,7 @@ public class VideoUploadService implements VideoUploadServiceInterface {
             }
 
             videoRepository.findById(videoId)
+                    .filter(video -> video.getProcessingStatus() != ProcessingStatus.DELETED)
                     .ifPresent(video ->
                             video.setProcessingStatus(
                                     ProcessingStatus.FAILED

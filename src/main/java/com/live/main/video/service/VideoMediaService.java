@@ -597,6 +597,8 @@ public class VideoMediaService implements VideoMediaServiceInterface {
     public void markVideoFailed(Long videoId) {
         transactionTemplate.executeWithoutResult(status ->
                 videoRepository.findById(videoId)
+                        //검증 중 삭제된 영상은 FAILED로 되돌리지 않는다(2026-12-06)
+                        .filter(video -> video.getProcessingStatus() != ProcessingStatus.DELETED)
                         .ifPresent(video ->
                                 video.setProcessingStatus(
                                         ProcessingStatus.FAILED

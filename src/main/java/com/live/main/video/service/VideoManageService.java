@@ -28,11 +28,12 @@ import java.util.List;
 @Slf4j
 public class VideoManageService implements VideoManageServiceInterface {
 
-    /**아직 끝나지 않은 업로드 세션 상태(영상 삭제 시 R2 Multipart 업로드를 취소해야 함)*/
+    /**아직 끝나지 않은 업로드 세션 상태(영상 삭제 시 R2 Multipart 업로드를 취소해야 함, FAILED는 재시도 가능하므로 포함)*/
     private static final List<UploadSessionStatus> ACTIVE_UPLOAD_STATUSES = List.of(
             UploadSessionStatus.INITIATED,
             UploadSessionStatus.UPLOADING,
-            UploadSessionStatus.COMPLETING
+            UploadSessionStatus.COMPLETING,
+            UploadSessionStatus.FAILED
     );
 
     private final VideoRepository videoRepository;
