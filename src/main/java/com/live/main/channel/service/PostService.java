@@ -130,18 +130,23 @@ public class PostService implements PostServiceInterface {
     return postEntities.map(postMapper::toDto);
   }
 
+  @Transactional
   @Override
   public PostDto updatePost(PostDto postDto) {
     if(postDto == null){
       throw new CustomException(ErrorCode.BAD_REQUEST);
     }
 
-    PostEntity postEntity= postRepository.findById(postDto.getId()).orElse(null);
+    PostEntity postEntity= postDto.getId() == null ? null : postRepository.findById(postDto.getId()).orElse(null);
     if(postEntity == null){
       throw new CustomException(ErrorCode.BAD_REQUEST);
     }
+    //다른 채널의 게시글을 id만 바꿔 수정하지 못하도록 소속 채널을 확인(2026-12-06)
+    validatePostChannel(postEntity, postDto.getChannel_name());
 
-    if(postDto.getTitle().isBlank()
+    if(postDto.getTitle() == null || postDto.getContent() == null
+      || postDto.getCategory() == null || postDto.getChannel_name() == null
+      || postDto.getTitle().isBlank()
       || postDto.getContent().isBlank()
       || postDto.getCategory().isBlank()
       || postDto.getChannel_name().isBlank()){
@@ -158,15 +163,20 @@ public class PostService implements PostServiceInterface {
     return postMapper.toDto(update);
   }
 
+  @Transactional
   @Override
-  public boolean deletePost(Long post_id) {
+  public boolean deletePost(Long post_id, String channel_name) {
     try{
-      PostEntity postEntity= postRepository.findById(post_id).orElse(null);
+      PostEntity postEntity= post_id == null ? null : postRepository.findById(post_id).orElse(null);
       if(postEntity == null){
         throw new CustomException(ErrorCode.NOT_FOUND);
       }
-      postRepository.deleteById(post_id);
+      //다른 채널의 게시글을 id만 바꿔 삭제하지 못하도록 소속 채널을 확인(2026-12-06)
+      validatePostChannel(postEntity, channel_name);
+      postRepository.delete(postEntity);
       return true;
+    }catch(CustomException e){
+      throw e;
     }catch(Exception e){
       e.printStackTrace();
       throw new CustomException(ErrorCode.SERVER_ERROR);
@@ -183,6 +193,27 @@ public class PostService implements PostServiceInterface {
     }catch (Exception e){
       e.printStackTrace();
       throw new CustomException(ErrorCode.SERVER_ERROR);
+    }
+  }
+
+  @Transactional
+  @Override
+  public boolean forceDeletePost(Long post_id) {
+    PostEntity postEntity= post_id == null ? null : postRepository.findById(post_id).orElse(null);
+    if(postEntity == null){
+      throw new CustomException(ErrorCode.NOT_FOUND);
+    }
+    postRepository.delete(postEntity);
+    log.info("관리자 게시글 강제 삭제. postId={}", post_id);
+    return true;
+  }
+
+  /**게시글이 요청한 채널에 속하는지 확인*/
+  private void validatePostChannel(PostEntity postEntity, String channel_name) {
+    if(channel_name == null
+      || postEntity.getChannelEntity() == null
+      || !channel_name.equals(postEntity.getChannelEntity().getName())){
+      throw new CustomException(ErrorCode.ACCESS_DENIED);
     }
   }
 }

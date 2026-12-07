@@ -22,8 +22,10 @@ public interface PostServiceInterface {
   );
   /**게시글 수정*/
   public PostDto updatePost(PostDto postDto);
-  /**게시글 삭제*/
-  public boolean deletePost(Long post_id);
+  /**게시글 삭제(요청한 채널의 게시글인지 확인)*/
+  public boolean deletePost(Long post_id, String channel_name);
+  /**관리자 게시글 강제 삭제*/
+  public boolean forceDeletePost(Long post_id);
   /**게시글 삭제(채널 삭제)*/
   public boolean deletePostOnChannel(String channel_name);
 }

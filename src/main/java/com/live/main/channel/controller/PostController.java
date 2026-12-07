@@ -171,7 +171,7 @@ public class PostController {
 
     ChannelDto channelDto= channelService.getChannelInfoUser(principal.getUserid());
     if(channelDto != null && Objects.equals(postDeleteRequest.getChannel_name(), channelDto.getName())){
-      boolean delete= postService.deletePost(postDeleteRequest.getPost_id());
+      boolean delete= postService.deletePost(postDeleteRequest.getPost_id(), channelDto.getName());
       if(delete){
         result.put("result", true);
         publisher.publishEvent(new AlertEvent(
