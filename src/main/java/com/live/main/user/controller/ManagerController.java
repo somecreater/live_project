@@ -82,8 +82,27 @@ public class ManagerController {
           @PathVariable Long userId) {
     log.info("[POST] /manager/force_delete/{} - {}", userId, principal.getUsername());
     Map<String,Object> result=new HashMap<>();
-    managerService.ForceDeleteUser(userId);
-    result.put("result", true);
+    result.put("result", managerService.ForceDeleteUser(userId));
+    return ResponseEntity.ok(result);
+  }
+
+  @PostMapping("/force_channel_delete/{channelId}")
+  public ResponseEntity<?> forceDeleteChannel(
+          @AuthenticationPrincipal CustomUserDetails principal,
+          @PathVariable Long channelId) {
+    log.info("[POST] /manager/force_channel_delete/{} - {}", channelId, principal.getUsername());
+    Map<String,Object> result=new HashMap<>();
+    result.put("result", managerService.ForceDeleteChannel(channelId));
+    return ResponseEntity.ok(result);
+  }
+
+  @PostMapping("/force_post_delete/{postId}")
+  public ResponseEntity<?> forceDeletePost(
+          @AuthenticationPrincipal CustomUserDetails principal,
+          @PathVariable Long postId) {
+    log.info("[POST] /manager/force_post_delete/{} - {}", postId, principal.getUsername());
+    Map<String,Object> result=new HashMap<>();
+    result.put("result", managerService.ForceDeletePost(postId));
     return ResponseEntity.ok(result);
   }
 

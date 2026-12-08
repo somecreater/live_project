@@ -11,8 +11,14 @@ public interface ManagerServiceInterface {
   /**회원 목록 가져오기*/
   public Page<UserDto> GetUserList(int page, int size, String type, String keyword);
 
-  /**회원 강제 탈퇴 처리 */
-  public void ForceDeleteUser(Long userId);
+  /**회원 강제 탈퇴 처리(채널·영상·게시글 등 연관 데이터 포함) */
+  public boolean ForceDeleteUser(Long userId);
+
+  /**채널 강제 삭제(영상·커버·게시글·구독 정보 포함)*/
+  public boolean ForceDeleteChannel(Long channelId);
+
+  /**게시글 강제 삭제*/
+  public boolean ForceDeletePost(Long postId);
 
   /**게시글 목록 가져오기*/
   public Page<PostDto> GetPostList(int page, int size, String type, String keyword);

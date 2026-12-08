@@ -12,6 +12,12 @@ import com.live.main.user.database.entity.UserType;
 import com.live.main.user.database.entity.UsersEntity;
 import com.live.main.user.database.mapper.UserMapper;
 import com.live.main.user.database.repository.UserRepository;
+import com.live.main.channel.service.Interface.ChannelServiceInterface;
+import com.live.main.channel.service.Interface.PostServiceInterface;
+import com.live.main.common.database.dto.ErrorCode;
+import com.live.main.common.exception.CustomException;
+import com.live.main.user.jwt.JwtService;
+import com.live.main.user.service.Interface.AccountCleanupServiceInterface;
 import com.live.main.user.service.Interface.ManagerServiceInterface;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,7 +25,6 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,6 +44,10 @@ public class ManagerService implements ManagerServiceInterface {
   private final ChannelMapper channelMapper;
 
   private final ApplicationEventPublisher publisher;
+  private final AccountCleanupServiceInterface accountCleanupService;
+  private final ChannelServiceInterface channelService;
+  private final PostServiceInterface postService;
+  private final JwtService jwtService;
 
   @Transactional(readOnly = true)
   @Override
@@ -65,32 +74,44 @@ public class ManagerService implements ManagerServiceInterface {
     return userList;
   }
 
-  @Async("IOTaskExecutor")
+  /**
+   * 회원 강제 탈퇴(기존에는 분기만 있고 아무것도 삭제하지 않은 채 성공을 반환, 2026-12-06)
+   * 영상 → 커버 → 게시글 → 구독 → 채널 → 프로필 → 회원 구독 → 회원 순서로 삭제하고 로그인 토큰을 폐기한다.
+   */
   @Override
-  public void ForceDeleteUser(Long userId) {
-    /*
-    회원의 타입에 따라서 다르게 처리(비동기로 처리, 오래걸림(나중에 알림으로 결과만 보내주기))
-    추후 추가 가능성 있음
-    1. 먼저 연관이 거의 없는 데이터 삭제(알림, 관리자 메시지)
-    2. 연관이 적은 데이터 삭제(채널 커버, 프로필 이미지, 회원 구독 정보)
-    3. 연관이 많은 데이터 삭제(게시글, 동영상 등)
-    4. 채널 삭제
-    5. 회원 삭제
-     */
-    UsersEntity user=userRepository.findById(userId).orElse(null);
+  public boolean ForceDeleteUser(Long userId) {
+    UsersEntity user= userId == null ? null : userRepository.findById(userId).orElse(null);
     if(user==null) {
       log.info("관리자에 의한 회원 강제 탈퇴 시도 중 존재하지 않는 회원: {}", userId);
-      return;
+      throw new CustomException(ErrorCode.USER_NOT_FOUND);
+    }
+    if(user.getUserType() == UserType.MANAGER){
+      throw new CustomException(ErrorCode.ACCESS_DENIED, "관리자 계정은 강제 탈퇴할 수 없습니다.");
     }
 
-    if(user.getUserType() == UserType.STREAMER){
+    String loginId= user.getLoginId();
+    boolean result= accountCleanupService.deleteUserWithContents(loginId);
+    jwtService.deleteRefreshToken(loginId);
+    log.info("관리자에 의한 회원 강제 탈퇴. userId={}, loginId={}, result={}", userId, loginId, result);
+    return result;
+  }
 
-    }else if(user.getUserType() == UserType.NORMAL){
-
-    }else if(user.getUserType() == UserType.MANAGER){
-      throw new IllegalArgumentException("관리자 계정은 강제 탈퇴할 수 없습니다.");
+  /**채널 강제 삭제(영상·커버·게시글·구독 정보 포함)*/
+  @Override
+  public boolean ForceDeleteChannel(Long channelId) {
+    ChannelDto channel= channelId == null ? null : channelService.getChannelInfo(channelId);
+    if(channel == null){
+      throw new CustomException(ErrorCode.NOT_FOUND);
     }
+    boolean result= accountCleanupService.deleteChannelWithContents(channel.getName(), channel.getUser_login_id());
+    log.info("관리자에 의한 채널 강제 삭제. channelId={}, name={}, result={}", channelId, channel.getName(), result);
+    return result;
+  }
 
+  /**게시글 강제 삭제*/
+  @Override
+  public boolean ForceDeletePost(Long postId) {
+    return postService.forceDeletePost(postId);
   }
 
   @Transactional(readOnly = true)
