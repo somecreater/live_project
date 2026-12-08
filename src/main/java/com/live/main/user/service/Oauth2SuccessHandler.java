@@ -1,5 +1,7 @@
 package com.live.main.user.service;
 
+import com.live.main.user.database.dto.CustomOAuth2UserDetails;
+
 import com.live.main.common.database.dto.ErrorCode;
 import com.live.main.common.exception.CustomException;
 import com.live.main.user.jwt.JwtService;
@@ -57,8 +59,11 @@ public class Oauth2SuccessHandler implements AuthenticationSuccessHandler {
     String auth = authentication.getAuthorities().stream().map(GrantedAuthority::getAuthority)
         .collect(Collectors.joining());
 
-    String accessToken=jwtService.generatedAccessToken(email, auth);
-    String refreshToken=jwtService.generatedRefreshToken(email, auth);
+    //기존 일반 회원이 같은 이메일로 소셜 로그인하면 loginId가 이메일과 다르므로 실제 loginId로 토큰을 만든다(2026-12-06)
+    String subject = (oAuth2User instanceof CustomOAuth2UserDetails details && details.getLoginId() != null)
+        ? details.getLoginId() : email;
+    String accessToken=jwtService.generatedAccessToken(subject, auth);
+    String refreshToken=jwtService.generatedRefreshToken(subject, auth);
 
     ResponseCookie newAccessCookie=ResponseCookie.from("accessToken",accessToken)
         .httpOnly(true).secure(true).sameSite("None").path("/").maxAge(accessTokenExpiration)

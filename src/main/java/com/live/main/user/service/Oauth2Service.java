@@ -47,7 +47,8 @@ public class Oauth2Service extends DefaultOAuth2UserService {
     UserDto user= userService.GetUserInfoByEmail(email);
     if(user == null){
       UserDto newUserDto=OAuth2UserDto(loginServer, CustomOauth2User);
-      user=userService.RegisterUser(newUserDto);
+      //일반 가입(RegisterUser)은 메일 인증을 요구하므로 소셜 전용 가입을 사용(2026-12-06)
+      user=userService.RegisterOAuthUser(newUserDto);
     }
     return new CustomOAuth2UserDetails(oAuthAttributes, userName, user);
   }

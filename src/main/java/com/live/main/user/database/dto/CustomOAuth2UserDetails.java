@@ -26,4 +26,6 @@ public class CustomOAuth2UserDetails implements OAuth2User {
   @Override
   public String getName() { return user.getNickname(); }
   public String getEmail(){ return user.getEmail(); }
+  /**토큰 subject로 쓸 실제 로그인 ID(같은 이메일의 기존 회원은 이메일과 다를 수 있음)*/
+  public String getLoginId(){ return user.getLoginId(); }
 }

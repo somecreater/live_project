@@ -7,6 +7,8 @@ public interface UserServiceInterface {
 
   /**회원 등록 기능 */
   public UserDto RegisterUser(UserDto userDto);
+  /**소셜 로그인(Google/Kakao) 최초 가입: 이메일은 제공자가 인증했으므로 메일 인증을 생략하고 LoginType을 유지(2026-12-06)*/
+  public UserDto RegisterOAuthUser(UserDto userDto);
   /**로그인 기능 */
   public UserDto LoginUser(String id, String pass);
   /**회원 정보 가져오기 기능- 로그인 아이디 이용*/

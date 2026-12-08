@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 import java.util.Optional;
 
 /**추후 여러 기능이 추가됨에 따라 수정될 수도 있음 2025-11-17 */
@@ -88,6 +89,47 @@ public class UserService implements UserServiceInterface, UserDetailsService {
         users.setUserType(UserType.NORMAL);
     }
     UsersEntity newUser = userRepository.save(users);
+
+    UserDto newUserInfo= userMapper.toDto(newUser);
+    newUserInfo.setPassword(null);
+    return newUserInfo;
+  }
+
+  @Transactional
+  @Override
+  public UserDto RegisterOAuthUser(UserDto userDto) {
+    if(userDto == null
+      || userDto.getEmail() == null
+      || userDto.getLoginId() == null
+      || userDto.getNickname() == null
+      || userDto.getLoginType() == null
+      || userDto.getLoginType() == LoginType.NORMAL){
+      throw new CustomException(ErrorCode.SIGN_BAD_REQUEST);
+    }
+    if(userRepository.findByEmail(userDto.getEmail()).isPresent()
+      || userRepository.existsByLoginIdOrNickname(userDto.getLoginId(), userDto.getLoginId())){
+      log.info("소셜 로그인 가입 시 이미 사용 중인 이메일 또는 아이디: {}", userDto.getEmail());
+      throw new CustomException(ErrorCode.SIGN_BAD_REQUEST);
+    }
+
+    //제공자 닉네임이 겹치면 숫자를 붙여 고유하게 만든다.
+    String baseNickname= userDto.getNickname();
+    String nickname= baseNickname;
+    for(int i=1; userRepository.existsByLoginIdOrNickname(nickname, nickname); i++){
+      nickname= baseNickname + "_" + i;
+    }
+
+    UsersEntity users=userMapper.toEntity(userDto);
+    users.setId(null);
+    users.setNickname(nickname);
+    users.setPassword(passwordEncoder.encode(UUID.randomUUID().toString()));
+    users.setEmailVerification(true);
+    users.setLoginType(userDto.getLoginType());
+    users.setUserType(UserType.NORMAL);
+    users.setCreatedAt(LocalDateTime.now());
+    users.setUpdatedAt(LocalDateTime.now());
+    UsersEntity newUser = userRepository.save(users);
+    log.info("소셜 로그인 최초 가입. loginId={}, loginType={}", newUser.getLoginId(), newUser.getLoginType());
 
     UserDto newUserInfo= userMapper.toDto(newUser);
     newUserInfo.setPassword(null);
